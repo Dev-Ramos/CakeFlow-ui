@@ -51,7 +51,7 @@ export function isNavGroup(entrada: NavEntry): entrada is NavGroup {
 export const navPrincipal: NavItem[] = [
   { to: "/", label: "Início", icon: LayoutDashboard, end: true },
   { to: "/pedidos", label: "Pedidos", icon: Receipt, permission: "orders.index" },
-  { to: "/fila-do-forno", label: "Fila do Forno", icon: CookingPot },
+  { to: "/fila-do-forno", label: "Fila do Forno", icon: CookingPot, permission: "bake_list.index" },
   { to: "/lista-do-confeiteiro", label: "Lista do Confeiteiro", icon: ChefHat },
   { to: "/decoracao", label: "Decoração", icon: Palette },
   { to: "/bolos-disponiveis", label: "Bolos Disponíveis", icon: Store },

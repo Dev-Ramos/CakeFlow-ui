@@ -138,6 +138,20 @@ Documentação completa em [docs/PEDIDOS-E-PRECOS.md](docs/PEDIDOS-E-PRECOS.md),
   - A ordenação por coluna vale só para a página exibida.
   - O convite não mostra "convite pendente"/"senha definida": a API não devolve esse estado.
 
+## Fila do Forno (`domains/oven`)
+
+Detalhes em `docs/FORNO.md`. Contrato: `docs/API-forno.md` da API.
+
+- **Rota e menu:** `/fila-do-forno` com `bake_list.index`; o item "Fila do Forno" da sidebar passou a exigir a mesma permissão. Dentro da tela, cada parte segue a sua permissão (`oven.view`, `oven.toggle`, `bake_list.read_sheet`, `layers.start_bake`, `layers.finish_bake`).
+- **"Hoje" vem da API** (`GET /oven_status` → `date`), e não do relógio do navegador. Sem `oven.view`, a tela calcula a data em `America/Sao_Paulo`.
+- **Forno:** botões no lugar da chave master do design. Acender não pede confirmação. Encerrar pede. Reacender pede confirmação com aviso de custo e envia `confirm: true`. Também há "Não acender hoje" (encerrar sem acender), que o contrato permite.
+- **Fila só leitura (RN-13):** "Colocar no forno" e "Criar bolo extra" só aparecem com o forno `active` hoje. **Exceção:** "Saiu do forno" fica disponível em qualquer estado do forno, porque a API permite (RN-28) e uma camada não pode ficar presa assando.
+- **Concorrência:** as transições enviam `from`; `409 stale_status` avisa e recarrega a fila. `409 oven_already_*` avisa e recarrega o painel. Essas mutations silenciam o toast global (`silenciarToast`) e a tela mostra a mensagem certa.
+- **Ficha técnica:** gaveta somente leitura. Os números de assar vêm do snapshot `production`; os ingredientes, da ficha atual (com aviso quando ela não existe mais).
+- **Pedidos:** `oven_closed` vira um aviso no cartão "Entrega" do formulário. A linha do tempo ganhou `bake_started` ("Camada entrou no forno") e `bake_finished` ("Camada saiu do forno").
+- **Fronteira:** o forno usa `orders/lib` (rótulos de status e datas), `orders/hooks` (`ORDERS_KEY`, para recarregar pedidos depois de uma transição) e os hooks de options do catálogo (forma e massa dos extras).
+- **Fora do contrato (não implementado):** temperatura, câmaras, bancada, cliente e título do bolo na fila, gramas, total de camadas do andar, timer, "Resfriando", imprimir ficha, e a tela de Administração "Histórico do Forno" (métricas, filtros, paginação, exportação).
+
 ## Pendências
 
 - Backend: expor o header `Authorization` via `Access-Control-Expose-Headers` (sem isso o navegador não deixa o front ler o token). Não há refresh token: ao expirar, o usuário entra de novo.
@@ -147,5 +161,6 @@ Documentação completa em [docs/PEDIDOS-E-PRECOS.md](docs/PEDIDOS-E-PRECOS.md),
 - Filtros da listagem de usuários na API (busca por nome/e-mail e por cargo) para reativar a barra de filtros.
 - `Tabs` foi criado em `ui/components/Tabs.tsx` para as abas de Componentes (não há versão no design do Stitch; conferir com a designer).
 - Preços e acréscimos: falta botão de remover preço (`DELETE`, só item inativo) e busca/filtros nas listas de preço.
+- Forno: alinhar com a API como tirar do forno uma camada de pedido em cancelamento, já que a fila não mostra esses pedidos e a camada some; criar a tela "Histórico do Forno" quando a API listar mais de um dia.
 - Pedidos: fases seguintes do contrato (entrega, dúvidas, bolos disponíveis, reaproveitamento) e remoção de imagens de decoração já salvas (contrato não prevê).
 - Nome definitivo do domínio de exemplo (`user_management` → pasta `user-management`).
