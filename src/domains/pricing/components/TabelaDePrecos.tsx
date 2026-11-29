@@ -6,7 +6,7 @@ import { Card } from "@/ui/components/Card";
 import { DataTable, type DataTableColumn } from "@/ui/components/DataTable";
 import { Input } from "@/ui/components/Input";
 import { Pagination } from "@/ui/components/Pagination";
-import { centavosParaTexto } from "@/ui/lib/dinheiro";
+import { centavosParaMoeda, mascararMoeda } from "@/ui/lib/formatadores";
 import type { PriceRow } from "../types/pricing";
 
 interface Props {
@@ -69,7 +69,7 @@ export function TabelaDePrecos({
       key: "price",
       header: rotuloDoValor,
       render: (linha) => {
-        const texto = edicoes[linha.id] ?? centavosParaTexto(linha.priceCents);
+        const texto = edicoes[linha.id] ?? centavosParaMoeda(linha.priceCents);
         return (
           <div className="flex flex-col items-center gap-1">
             <div className="flex items-center gap-2">
@@ -83,7 +83,7 @@ export function TabelaDePrecos({
                 placeholder={linha.priceCents === null ? "Sem preço" : undefined}
                 value={texto}
                 disabled={somenteLeitura}
-                onChange={(event) => onEditar(linha, event.target.value)}
+                onChange={(event) => onEditar(linha, mascararMoeda(event.target.value))}
                 className="w-28 text-right"
               />
             </div>

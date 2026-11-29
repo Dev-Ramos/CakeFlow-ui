@@ -1,7 +1,7 @@
-import { centavosParaTexto } from "@/ui/lib/dinheiro";
+import { centavosParaMoeda } from "@/ui/lib/formatadores";
 import type { PricingSettings } from "../types/pricing";
 
-/** Os três valores globais, em texto (reais) enquanto o usuário digita. */
+/** Os três valores globais, em texto mascarado (reais) enquanto o usuário digita. */
 export interface ValoresGlobaisTexto {
   tierComplexity: string;
   reinforcement: string;
@@ -10,8 +10,8 @@ export interface ValoresGlobaisTexto {
 
 export function textoDosValores(s: PricingSettings): ValoresGlobaisTexto {
   return {
-    tierComplexity: centavosParaTexto(s.tierComplexityCents),
-    reinforcement: centavosParaTexto(s.reinforcementCents),
-    deliveryFee: centavosParaTexto(s.deliveryFeeCents),
+    tierComplexity: centavosParaMoeda(s.tierComplexityCents),
+    reinforcement: centavosParaMoeda(s.reinforcementCents),
+    deliveryFee: centavosParaMoeda(s.deliveryFeeCents),
   };
 }

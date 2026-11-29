@@ -1,6 +1,7 @@
 import { Card } from "@/ui/components/Card";
 import { Field } from "@/ui/components/Field";
 import { Input } from "@/ui/components/Input";
+import { mascararMoeda } from "@/ui/lib/formatadores";
 
 import type { ValoresGlobaisTexto } from "../lib/valoresGlobais";
 
@@ -51,7 +52,7 @@ export function ValoresGlobais({ valores, erro, onChange, somenteLeitura }: Prop
               inputMode="decimal"
               value={valores[chave]}
               disabled={somenteLeitura}
-              onChange={(event) => onChange({ ...valores, [chave]: event.target.value })}
+              onChange={(event) => onChange({ ...valores, [chave]: mascararMoeda(event.target.value) })}
             />
           </Field>
         ))}

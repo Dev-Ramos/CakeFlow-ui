@@ -107,11 +107,13 @@ describe("PrecosPage", () => {
     expect(salvar).toBeDisabled();
 
     const forma = await screen.findByLabelText("Valor da camada de forma Redondo 25 cm");
-    await userEvent.type(forma, "60,5");
+    // A máscara preenche da direita: "6050" vira "60,50".
+    await userEvent.type(forma, "6050");
+    expect(forma).toHaveValue("60,50");
     await userEvent.type(await screen.findByLabelText("Acréscimo de recheio Ninho"), "0");
     const complexidade = await screen.findByLabelText(/^Complexidade/);
     await userEvent.clear(complexidade);
-    await userEvent.type(complexidade, "35");
+    await userEvent.type(complexidade, "3500");
     await userEvent.click(salvar);
 
     await waitFor(() => expect(chamadas.globais).toHaveLength(1));
@@ -130,22 +132,35 @@ describe("PrecosPage", () => {
     const chamadas = apiDePrecos({ falharForma: 2 });
     renderAuth(<PrecosPage />);
 
-    await userEvent.type(await screen.findByLabelText("Valor da camada de forma Redondo 25 cm"), "10");
-    await userEvent.type(await screen.findByLabelText("Acréscimo de recheio Ninho"), "5");
+    await userEvent.type(await screen.findByLabelText("Valor da camada de forma Redondo 25 cm"), "1000");
+    await userEvent.type(await screen.findByLabelText("Acréscimo de recheio Ninho"), "500");
     await userEvent.click(screen.getByRole("button", { name: "Salvar valores" }));
 
     await waitFor(() => expect(chamadas.recheios).toHaveLength(1));
     expect(await screen.findByText(/Valor inválido/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Valor da camada de forma Redondo 25 cm")).toHaveValue("10");
+    expect(screen.getByLabelText("Valor da camada de forma Redondo 25 cm")).toHaveValue("10,00");
     expect(chamadas.formas).toEqual([]);
   });
 
-  it("recusa valor negativo ou texto sem chamar a API", async () => {
+  it("o campo só aceita dígitos, até 9.999.999,99", async () => {
+    logarComo(PERMISSOES);
+    apiDePrecos();
+    renderAuth(<PrecosPage />);
+
+    const forma = await screen.findByLabelText("Valor da camada de forma Redondo 25 cm");
+    await userEvent.type(forma, "-a1b2,3.4");
+    expect(forma).toHaveValue("12,34");
+    await userEvent.clear(forma);
+    await userEvent.type(forma, "99999999999");
+    expect(forma).toHaveValue("9.999.999,99");
+  });
+
+  it("recusa apagar o valor de uma linha já definida, sem chamar a API", async () => {
     logarComo(PERMISSOES);
     const chamadas = apiDePrecos();
     renderAuth(<PrecosPage />);
 
-    await userEvent.type(await screen.findByLabelText("Valor da camada de forma Redondo 25 cm"), "abc");
+    await userEvent.clear(await screen.findByLabelText("Valor da camada de forma Redondo 20 cm"));
     await userEvent.click(screen.getByRole("button", { name: "Salvar valores" }));
 
     expect(await screen.findByText("Informe um valor em reais (0 ou mais).")).toBeInTheDocument();

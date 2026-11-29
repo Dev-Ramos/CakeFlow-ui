@@ -5,7 +5,7 @@ import { Alert } from "@/ui/components/Alert";
 import { Button } from "@/ui/components/Button";
 import { PageHeader } from "@/ui/components/PageHeader";
 import { PageShell } from "@/ui/components/PageShell";
-import { centavosParaTexto, textoParaCentavos } from "@/ui/lib/dinheiro";
+import { centavosParaMoeda, limparMoeda } from "@/ui/lib/formatadores";
 import { toast } from "@/ui/toast/toast";
 import { Simulador } from "../components/Simulador";
 import { TabelaDePrecos } from "../components/TabelaDePrecos";
@@ -65,7 +65,7 @@ export function PrecosPage() {
       setEdicoes((atual) => {
         const resto = { ...atual };
         delete resto[linha.id];
-        return texto === centavosParaTexto(linha.priceCents) ? resto : { ...resto, [linha.id]: texto };
+        return texto === centavosParaMoeda(linha.priceCents) ? resto : { ...resto, [linha.id]: texto };
       });
   }
 
@@ -82,7 +82,7 @@ export function PrecosPage() {
     await Promise.all(
       Object.entries(edicoes).map(async ([chave, texto]) => {
         const id = Number(chave);
-        const cents = textoParaCentavos(texto);
+        const cents = limparMoeda(texto);
         if (Number.isNaN(cents)) {
           erros[id] = INVALIDO;
           pendentes[id] = texto;
@@ -112,7 +112,7 @@ export function PrecosPage() {
     ] as const;
     for (const [texto, chave] of campos) {
       const bruto = globaisEditados[texto].trim();
-      const cents = textoParaCentavos(bruto);
+      const cents = limparMoeda(bruto);
       if (bruto !== "" && Number.isNaN(cents)) {
         setErroGlobais(INVALIDO);
         return { salvos: 0, falhas: 1 };

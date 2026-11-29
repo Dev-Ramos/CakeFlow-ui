@@ -18,7 +18,7 @@ Sem `orders.view_prices` a API não manda nenhum campo de valor; a tela então n
 ## Preços e acréscimos (`domains/pricing`)
 
 - Quatro cartões: **valor da camada por forma** (`/pricing/pan_specs`), **acréscimo por recheio** (`/pricing/fillings`), **outros valores** (`/pricing/settings`) e **simulador**.
-- Valores são digitados em reais (vírgula ou ponto) e enviados em **centavos** inteiros (`ui/lib/dinheiro.ts`). Acréscimo `0` é válido e conta como "definido".
+- Valores são digitados com máscara de reais, preenchida da direita (`4550` → `45,50`, até `9.999.999,99`), e enviados em **centavos** inteiros (`mascararMoeda`/`limparMoeda` em `ui/lib/formatadores.ts`). Apagar tudo deixa o campo vazio; `0` no campo vazio vira `0,00`. Acréscimo `0` é válido e conta como "definido".
 - **Salvar valores** envia uma requisição por linha alterada (`PUT`) e uma `PATCH` para os globais (só as chaves da tela; campo em branco vira `null`). Só entram no envio as linhas cujo texto difere do que veio da API. Linha que falha continua na tela com o erro da API; as demais saem. Não há transação entre linhas.
 - Aviso fixo: alterar valores não muda pedidos já criados.
 - **Simulador:** um bolo (até 3 andares, forma, camadas e recheios), blindagem e entrega. Reaproveita `POST /orders/price_preview` e mostra o passo a passo. Só calcula com forma e ao menos um recheio em cada andar.
@@ -55,4 +55,4 @@ Lista filtrada por situação (pendentes por padrão) com o motivo, quem pediu e
 Forno (F3), registrar entrega/retirada (F4), dúvidas (F5), bolos disponíveis e reaproveitamento de pedido cancelado (F6). `original_order` já aparece no detalhe.
 
 ## Testes
-`pricing/test/PrecosPage.test.tsx` (valores, envio por linha, erro por linha, somente leitura), `orders/test/Pedidos.test.tsx` (lista, filtros, detalhe, cancelamento, solicitações), `orders/test/PedidoForm.test.tsx` (criar, retirada, validações, upload, valores ao vivo, editar com `lock_version`, travas, `stale_order`), `orders/test/orderSchema.test.ts` (limites de recheio e andares, endereço, telefone, datas), `ui/lib/dinheiro.test.ts` e os itens novos do `Sidebar.test.tsx`.
+`pricing/test/PrecosPage.test.tsx` (valores, envio por linha, erro por linha, somente leitura), `orders/test/Pedidos.test.tsx` (lista, filtros, detalhe, cancelamento, solicitações), `orders/test/PedidoForm.test.tsx` (criar, retirada, validações, upload, valores ao vivo, editar com `lock_version`, travas, `stale_order`), `orders/test/orderSchema.test.ts` (limites de recheio e andares, endereço, telefone, datas), `ui/lib/dinheiro.test.ts`, `ui/lib/formatadores.test.ts` e os itens novos do `Sidebar.test.tsx`.
