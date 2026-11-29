@@ -1,11 +1,26 @@
 import { z } from "zod";
-import {
-  idObrigatorio,
-  numeroPositivo,
-  numeroPositivoOpcional,
-} from "../../shared/schemas/campos";
+import { idObrigatorio, numeroPositivo, numeroPositivoOpcional } from "../../shared/schemas/campos";
 
-export const UNIDADES_SUGERIDAS = ["g", "kg", "ml", "l", "un"];
+export const UNIDADES = [
+  "g",
+  "kg",
+  "mg",
+  "ml",
+  "l",
+  "un",
+  "dúzia",
+  "pitada",
+  "colher de chá",
+  "colher de sopa",
+  "xícara",
+  "copo",
+  "lata",
+  "caixa",
+  "pacote",
+  "sachê",
+  "fatia",
+  "gota",
+];
 
 /** Campos numéricos ficam como texto no formulário e viram número ao enviar. */
 export const technicalSheetSchema = z.object({

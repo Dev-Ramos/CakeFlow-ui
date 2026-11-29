@@ -174,7 +174,7 @@ describe("FichaTecnicaFormPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Adicionar ingrediente" }));
     await userEvent.type(screen.getByLabelText("Ingrediente 1"), "Cacau");
     await userEvent.type(screen.getByLabelText("Quantidade 1"), "80");
-    // A unidade começa em "g" (sugestão); o usuário pode trocar.
+    // A unidade começa em "g"; o usuário pode trocar no select.
     expect(screen.getByLabelText("Unidade 1")).toHaveValue("g");
 
     await userEvent.click(screen.getByRole("button", { name: "Criar ficha" }));

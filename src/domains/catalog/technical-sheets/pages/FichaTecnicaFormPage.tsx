@@ -23,16 +23,16 @@ import {
   useTechnicalSheet,
   useUpdateTechnicalSheet,
 } from "../hooks/useTechnicalSheets";
-import {
-  technicalSheetSchema,
-  UNIDADES_SUGERIDAS,
-  type TechnicalSheetFormData,
-} from "../schemas/technicalSheetSchema";
+import { technicalSheetSchema, UNIDADES, type TechnicalSheetFormData } from "../schemas/technicalSheetSchema";
 import type { TechnicalSheet, TechnicalSheetInput } from "../types/technicalSheet";
 
 const LISTA = "/catalogo/fichas-tecnicas";
 
-const texto = (valor: number | null | undefined) => (valor === null || valor === undefined ? "" : String(valor));
+const opcoesDeUnidade = (extras: string[] = []) =>
+  [...new Set([...UNIDADES, ...extras])].map((unidade) => ({ value: unidade, label: unidade }));
+
+const texto = (valor: number | null | undefined) =>
+  valor === null || valor === undefined ? "" : String(valor);
 
 function paraInput(dados: TechnicalSheetFormData): TechnicalSheetInput {
   return {
@@ -79,6 +79,8 @@ function FichaForm({ ficha }: { ficha?: TechnicalSheet }) {
     },
   });
   const ingredientes = useFieldArray({ control: form.control, name: "ingredients" });
+  // Unidades já salvas fora da lista (texto livre antigo) continuam selecionáveis.
+  const unidades = opcoesDeUnidade(ficha?.ingredients.map((i) => i.unit));
 
   // Lidos na renderização de propósito: o RHF só rastreia o estado lido aqui.
   const { isDirty, isSubmitting } = form.formState;
@@ -111,12 +113,18 @@ function FichaForm({ ficha }: { ficha?: TechnicalSheet }) {
   return (
     <PageShell>
       <PageHeader
-        title={editando ? `Editar ficha: ${ficha.panSpec.name} com ${ficha.batterType.name}` : "Nova ficha técnica"}
+        title={
+          editando ? `Editar ficha: ${ficha.panSpec.name} com ${ficha.batterType.name}` : "Nova ficha técnica"
+        }
         description="Uma ficha por combinação de forma e massa. Ao salvar, a lista de ingredientes é substituída por inteiro."
       />
 
       <Card>
-        <Formulario form={form} label={editando ? "Editar ficha técnica" : "Nova ficha técnica"} onSubmit={salvar}>
+        <Formulario
+          form={form}
+          label={editando ? "Editar ficha técnica" : "Nova ficha técnica"}
+          onSubmit={salvar}
+        >
           <div className="grid gap-4 sm:grid-cols-2">
             <Formulario.Combobox
               name="panSpecId"
@@ -136,7 +144,9 @@ function FichaForm({ ficha }: { ficha?: TechnicalSheet }) {
               label="Massa"
               required
               options={massas.data ?? []}
-              selectedOption={ficha ? { value: ficha.batterType.id, label: ficha.batterType.name } : undefined}
+              selectedOption={
+                ficha ? { value: ficha.batterType.id, label: ficha.batterType.name } : undefined
+              }
               onSearch={setBuscaMassa}
               loading={massas.isLoading}
               placeholder="Selecione a massa"
@@ -178,17 +188,7 @@ function FichaForm({ ficha }: { ficha?: TechnicalSheet }) {
           <div className="space-y-3">
             <div>
               <h2 className="text-headline-sm text-on-surface">Ingredientes</h2>
-              <p className="text-body-sm text-tertiary">
-                Unidades sugeridas: {UNIDADES_SUGERIDAS.join(", ")} (texto livre, até 20 caracteres).
-              </p>
             </div>
-
-            <datalist id="unidades-sugeridas">
-              {UNIDADES_SUGERIDAS.map((unidade) => (
-                <option key={unidade} value={unidade} />
-              ))}
-            </datalist>
-
             {ingredientes.fields.length === 0 && (
               <p className="text-body-md text-tertiary">Nenhum ingrediente adicionado.</p>
             )}
@@ -211,12 +211,10 @@ function FichaForm({ ficha }: { ficha?: TechnicalSheet }) {
                   step="any"
                   inputMode="decimal"
                 />
-                <Formulario.Input
+                <Formulario.Select
                   name={`ingredients.${indice}.unit`}
                   label={`Unidade ${indice + 1}`}
-                  list="unidades-sugeridas"
-                  maxLength={20}
-                  autoComplete="off"
+                  options={unidades}
                 />
                 <Button
                   variant="ghost"
