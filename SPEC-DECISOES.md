@@ -91,6 +91,14 @@ Estrutura nova: `ui/components` ganhou `Card`, `Badge`, `Chip`, `PageShell`, `Pa
 
 Documentação completa da tela em [docs/MINHA-CONTA.md](docs/MINHA-CONTA.md). Resumo: rota `/minha-conta` (qualquer usuário logado), com foto de perfil, nome/sobrenome editáveis e troca de senha, seguindo o contrato `docs/API-perfil.md` da API (`PATCH /me`, `PATCH /me/password`; `user.image_url`). `Usuario.avatarUrl` vem de `image_url`. O `Content-Type` não é fixado na instância do Axios (JSON sai como `application/json`; FormData ganha o boundary). `ApiError.apiCode` expõe o `code` do corpo da API.
 
+## Catálogo (`domains/catalog`)
+
+Documentação completa em [docs/CATALOGO.md](docs/CATALOGO.md). Resumo: menu **Catálogo** com **Componentes** (abas Formas, Massas e Recheios, cada uma com modal de cadastro), **Fichas técnicas** e **Tipos de bolo**, seguindo `docs/API-componentes.md` da API. Listas paginadas com busca (`search`) e situação (`active`) no servidor; selects por `GET /<recurso>/options?search=`; formas e recheios só ativam com preço definido (definido em **Preços e acréscimos**, ver abaixo). Itens do menu e rotas aceitam uma lista de permissões ("basta uma"). O domínio é dividido em subdomínios (`batter-types`, `fillings`, `pan-specs`, `technical-sheets`, `cake-types`), cada um com a sua `api`, `hooks`, `types`, `schemas`, `components`/`pages` e `test`, sem abstrações genéricas; só o que é realmente comum fica em `shared/`.
+
+## Pedidos e Preços e acréscimos (`domains/orders`, `domains/pricing`)
+
+Documentação completa em [docs/PEDIDOS-E-PRECOS.md](docs/PEDIDOS-E-PRECOS.md), seguindo `docs/API-precos-e-pedidos.md` da API. Resumo: **Pedidos** (menu principal: lista, novo, editar, detalhe com linha do tempo e cancelamento) e, em Administração, **Preços e acréscimos** e **Solicitações de cancelamento**. Valores em centavos na API e em reais na tela (`ui/lib/dinheiro.ts`); `price_preview` alimenta o resumo ao vivo do pedido e o simulador. Imagens passam por `POST /uploads` ao salvar e o pedido leva só o `signed_id`. `delivery_at` usa o fuso fixo `-03:00` do ateliê. Edição usa `lock_version` (409 `stale_order` recarrega) e a tela desabilita o que a API trava por status do bolo. Componentes de uso geral foram para `ui` (`ResumoDeValores`, `CampoDeBusca`/`CampoDeBuscaMulti`).
+
 ## Paginação das listagens
 
 - **Contrato da API:** `{ data: [...], meta: { page, limit, count, pages } }` (`count` = total de registros, `pages` = total de páginas). Tipos e utilitários em `services/http/pagination.ts` (`Paginated<T>`, `PageMeta`, `PageParams`, `mapPaginated`, `buscarTodas`).
@@ -108,7 +116,7 @@ Documentação completa da tela em [docs/MINHA-CONTA.md](docs/MINHA-CONTA.md). R
 
 ## Comboboxes com busca no servidor
 
-- **Rota de options:** os seletores buscam em `GET /<recurso>/options?q=<termo>`. Para cargos: `rolesApi.options` / `useRoleOptions(termo)` (`GET /roles/options`). **Formato confirmado:** `{ data: [{ value, label, hint }] }` (`hint` pode ser `null`; a lista pura também é aceita), já no formato dos comboboxes; o parâmetro de busca é `q`. Só `rolesApi.options` conhece esse formato.
+- **Rota de options:** os seletores buscam em `GET /<recurso>/options?search=<termo>`. Para cargos: `rolesApi.options` / `useRoleOptions(termo)` (`GET /roles/options`). **Formato confirmado:** `{ data: [{ value, label, hint }] }` (`hint` pode ser `null`; a lista pura também é aceita), já no formato dos comboboxes; o parâmetro de busca é `search`. Só `rolesApi.options` conhece esse formato.
 - **`onSearch` ligado = busca server-side:** `Combobox`/`ComboboxMulti` (e `Formulario.Combobox*`) deixam de filtrar `options` localmente; quem usa troca as opções. Sem `onSearch`, o filtro local continua. É chamado com `""` ao abrir e ao fechar.
 - **Debounce:** `ui/lib/useDebounce.ts` (`useDebounce(valor, 300)`). Padrão: `onSearch={setBusca}`, `const termo = useDebounce(busca)`, `useRoleOptions(termo)`. A lista anterior fica visível enquanto a nova carrega (`keepPreviousData`).
 - **Rótulo da opção escolhida:** o componente lembra as opções já clicadas, para o trigger/chip não perder o rótulo quando a busca tira a opção da lista. Para o que já vem escolhido (edição), passe `selectedOption` / `selectedOptions` (ex.: `user.roles`).
@@ -126,7 +134,7 @@ Documentação completa da tela em [docs/MINHA-CONTA.md](docs/MINHA-CONTA.md). R
 - **Erros da API:** `ApiError` agora lê `error`, `message`, `detail` e `errors` (lista ou por campo, estilo Rails).
 - **Limitações conhecidas:**
   - O formulário de cargo lê o catálogo de `GET /permissions` (`usePermissions`), agrupado por recurso: `[{ resource, permissions: [{ id, value }] }]`. `resource` é o título do card e `value` o rótulo de cada caixa (exibidos como vêm da API, sem tradução no front). Ao editar, só as permissões do cargo aberto (`role.permissions`) vêm marcadas; o envio é `permission_ids` com os ids marcados. Aceita também a resposta embrulhada em `{ data }`. Cada recurso é um dropdown recolhível (começa fechado; o contador `marcadas/total` e o "Todos" ficam no cabeçalho). O `Checkbox` preenche em `primary` ao marcar; os ícones vêm das variáveis `--checkbox-check`/`--checkbox-dash` de `index.css` (não usar `bg-[url(...)]` em `cn()`: o tailwind-merge o confunde com cor e descarta o `bg-primary`).
-  - A lista de usuários não tem busca nem filtro por cargo: com paginação no servidor, filtrar só a página atual enganaria. Voltam quando a API aceitar parâmetros de filtro (ex.: `q`, `role_id`).
+  - A lista de usuários não tem busca nem filtro por cargo: com paginação no servidor, filtrar só a página atual enganaria. Voltam quando a API aceitar parâmetros de filtro (ex.: `search`, `role_id`).
   - A ordenação por coluna vale só para a página exibida.
   - O convite não mostra "convite pendente"/"senha definida": a API não devolve esse estado.
 
@@ -137,5 +145,7 @@ Documentação completa da tela em [docs/MINHA-CONTA.md](docs/MINHA-CONTA.md). R
 - Componentes do designer ainda não criados: card de bolo, ticket de produção, telemetria do forno, timer badge, modal de confirmação com caixa de impacto, estados de feedback (carregando/erro). São de domínio ou de composição; criar junto dos domínios.
 - Cartão do ateliê no rodapé da sidebar (o usuário e o botão Sair já estão na topbar).
 - Filtros da listagem de usuários na API (busca por nome/e-mail e por cargo) para reativar a barra de filtros.
-- `Tabs` não aparece como componente no design; criar se surgir necessidade (`Alert` já existe).
+- `Tabs` foi criado em `ui/components/Tabs.tsx` para as abas de Componentes (não há versão no design do Stitch; conferir com a designer).
+- Preços e acréscimos: falta botão de remover preço (`DELETE`, só item inativo) e busca/filtros nas listas de preço.
+- Pedidos: fases seguintes do contrato (entrega, dúvidas, bolos disponíveis, reaproveitamento) e remoção de imagens de decoração já salvas (contrato não prevê).
 - Nome definitivo do domínio de exemplo (`user_management` → pasta `user-management`).
