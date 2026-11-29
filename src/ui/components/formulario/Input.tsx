@@ -15,6 +15,11 @@ export interface FormularioInputProps<TCampos extends FieldValues>
   className?: string;
   /** Classes aplicadas somente ao input. */
   controlClassName?: string;
+  /**
+   * Máscara aplicada a cada alteração (digitação ou colagem), antes de o valor chegar ao
+   * formulário. Ex.: `mascararTelefone`. Tirar a máscara é com quem envia à API.
+   */
+  mascara?: (texto: string) => string;
 }
 
 export function FormularioInput<TCampos extends FieldValues>({
@@ -25,6 +30,7 @@ export function FormularioInput<TCampos extends FieldValues>({
   id: idProp,
   className,
   controlClassName,
+  mascara,
   required,
   onChange,
   onBlur,
@@ -51,6 +57,7 @@ export function FormularioInput<TCampos extends FieldValues>({
         {...props}
         {...registro}
         onChange={(event) => {
+          if (mascara) event.target.value = mascara(event.target.value);
           void registro.onChange(event);
           onChange?.(event);
         }}
