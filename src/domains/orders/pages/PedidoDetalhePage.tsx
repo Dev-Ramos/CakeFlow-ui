@@ -30,6 +30,8 @@ const ROTULO_DO_EVENTO: Record<string, string> = {
   cancellation_denied: "Cancelamento negado",
   canceled: "Pedido cancelado",
   handed_over: "Entrega registrada",
+  bake_started: "Camada entrou no forno",
+  bake_finished: "Camada saiu do forno",
 };
 
 const nomeDaDecoracao = (valor: string) => TIPOS_DE_DECORACAO.find((t) => t.value === valor)?.label ?? valor;

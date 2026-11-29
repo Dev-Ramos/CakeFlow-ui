@@ -341,4 +341,24 @@ describe("PedidoFormPage — editar", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Salvar alterações" })).toBeEnabled());
     expect(screen.queryByText("detalhe do pedido")).not.toBeInTheDocument();
   });
+
+  it("com o forno encerrado hoje (oven_closed) explica o motivo e não sai do formulário", async () => {
+    logarComo(PERMISSOES);
+    apiDePedidos();
+    server.use(
+      http.patch(`${API}/orders/12`, () =>
+        HttpResponse.json(
+          { code: "oven_closed", errors: ["O forno de hoje foi encerrado: 2 camadas precisariam assar."] },
+          { status: 422 },
+        ),
+      ),
+    );
+    renderRotas("/pedidos/12/editar");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Salvar alterações" }));
+
+    expect(await screen.findByText("O forno já foi encerrado hoje.")).toBeInTheDocument();
+    expect(screen.getByText(/2 camadas precisariam assar\. Escolha outra data de produção/)).toBeInTheDocument();
+    expect(screen.queryByText("detalhe do pedido")).not.toBeInTheDocument();
+  });
 });

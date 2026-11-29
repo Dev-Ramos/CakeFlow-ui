@@ -206,6 +206,32 @@ describe("PedidoDetalhePage", () => {
     expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Solicitar cancelamento" })).not.toBeInTheDocument();
   });
+
+  it("a linha do tempo nomeia as camadas que entraram e saíram do forno", async () => {
+    logarComo(["orders.read"]);
+    apiDoPedido();
+    const doForno = (id: number, kind: string, hora: string) => ({
+      id,
+      kind,
+      user: { id: 4, name: "Carlos Souza" },
+      from_status: null,
+      to_status: null,
+      note: null,
+      data: {},
+      created_at: `2026-11-14T${hora}:00-03:00`,
+    });
+    server.use(
+      http.get(`${API}/orders/12/events`, () =>
+        HttpResponse.json({
+          data: [doForno(2, "bake_started", "07:20"), doForno(3, "bake_finished", "07:55")],
+        }),
+      ),
+    );
+    renderRotas("/pedidos/12");
+
+    expect(await screen.findByText("Camada entrou no forno")).toBeInTheDocument();
+    expect(screen.getByText("Camada saiu do forno")).toBeInTheDocument();
+  });
 });
 
 describe("SolicitacoesDeCancelamentoPage", () => {

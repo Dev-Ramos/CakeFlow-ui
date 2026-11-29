@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
@@ -47,6 +48,8 @@ function PedidoForm({ pedido }: { pedido?: Order }) {
     defaultValues: valoresIniciais(pedido),
   });
   const bolos = useFieldArray({ control: form.control, name: "items" });
+  // RN-48: `oven_closed` (forno encerrado hoje e o pedido criaria camadas novas para hoje).
+  const [fornoEncerrado, setFornoEncerrado] = useState<string>();
 
   // Lidos na renderização de propósito: o RHF só rastreia o estado lido aqui.
   const { isDirty, isSubmitting } = form.formState;
@@ -79,6 +82,7 @@ function PedidoForm({ pedido }: { pedido?: Order }) {
   }
 
   async function salvar(dados: OrderFormData) {
+    setFornoEncerrado(undefined);
     try {
       const input = await paraInput(dados);
       const salvo = editando
@@ -95,6 +99,7 @@ function PedidoForm({ pedido }: { pedido?: Order }) {
         );
         await queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
       }
+      if (erro instanceof ApiError && erro.apiCode === "oven_closed") setFornoEncerrado(erro.message);
     }
   }
 
@@ -140,6 +145,11 @@ function PedidoForm({ pedido }: { pedido?: Order }) {
               required
             />
           </div>
+          {fornoEncerrado && (
+            <Alert tone="warning" title="O forno já foi encerrado hoje.">
+              {fornoEncerrado} Escolha outra data de produção ou peça para reacender o forno.
+            </Alert>
+          )}
           {tipo === "delivery" && (
             <div className="grid gap-4 sm:grid-cols-6">
               <Formulario.Input name="street" label="Rua" required className="sm:col-span-4" />
