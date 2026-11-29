@@ -1,6 +1,6 @@
 import { enviarImagem } from "../api/uploadsApi";
+import { limparTelefone, mascararTelefone } from "@/ui/lib/formatadores";
 import {
-  soDigitos,
   type OrderFormData,
   type OrderItemFormData,
   type TierFormData,
@@ -63,7 +63,7 @@ export function valoresIniciais(pedido?: Order): OrderFormData {
   }
   return {
     customerName: pedido.customerName,
-    customerPhone: pedido.customerPhone,
+    customerPhone: mascararTelefone(pedido.customerPhone),
     fulfillmentType: pedido.fulfillmentType,
     ...pedido.address,
     productionDate: pedido.productionDate,
@@ -132,7 +132,7 @@ export async function paraInput(dados: OrderFormData): Promise<OrderInput> {
   }
   return {
     customerName: dados.customerName.trim(),
-    customerPhone: soDigitos(dados.customerPhone),
+    customerPhone: limparTelefone(dados.customerPhone),
     fulfillmentType: dados.fulfillmentType,
     address: {
       street: dados.street,

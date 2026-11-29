@@ -32,7 +32,7 @@ Estrutura: `api` (`ordersApi`, `cancellationRequestsApi`, `uploadsApi`), `hooks/
 Ordenada pela API por entrega mais próxima. Filtros no servidor: busca (cliente ou código), situação (`status[]`), tipo, entrega de/até e "só atrasados"; qualquer filtro volta à página 1. "Atrasado" vem de `late`.
 
 ### Formulário (novo e editar)
-- **Cliente:** nome e telefone com DDD (10 ou 11 dígitos; vai só com dígitos).
+- **Cliente:** nome e telefone com DDD (10 ou 11 dígitos). O campo tem máscara (`(11) 98888-1111`, para no 11º dígito) e vai só com dígitos (`mascararTelefone`/`limparTelefone` em `ui/lib/formatadores.ts`).
 - **Entrega ou retirada:** data de produção (`date`), data e hora (`datetime-local`, enviada com `-03:00`, o fuso do ateliê, sem passar pelo fuso do navegador). Entrega exige rua, número, bairro, cidade e ponto de referência (só o complemento é opcional); retirada envia o endereço vazio.
 - **Bolos:** sem limite de negócio (teto técnico de 50 na API). Cada bolo: modelo (opcional; ao escolher, o formulário traz hoje decoração, blindagem e os padrões do primeiro andar quando em branco, se o usuário puder ler tipos de bolo), título, cores, dedicatória, imagem de referência, decoração (tipos, detalhes, imagens), blindagem, alergias e observações.
 - **Andares:** de 1 a 3; o primeiro é a base. Cada um: forma, massa, camadas (1 a 3) e recheios — **1 camada = até 2; 2 ou 3 camadas = até 3; mínimo 1** (validado no formulário e na API). A regra "andar de cima não maior" (área da base) é da API.

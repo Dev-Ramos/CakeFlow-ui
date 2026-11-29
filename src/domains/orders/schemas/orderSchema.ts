@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { idObrigatorio, idDeSelect } from "@/domains/catalog/shared/schemas/campos";
+import { apenasDigitos } from "@/ui/lib/formatadores";
 
 export const TIPOS_DE_DECORACAO = [
   { value: "plaque", label: "Placa" },
@@ -13,8 +14,6 @@ export const MAX_CAMADAS = 3;
 
 /** D6: 1 camada = até 2 recheios; 2 ou 3 camadas = até 3. */
 export const maxRecheios = (camadas: number) => (camadas === 1 ? 2 : 3);
-
-const soDigitos = (texto: string) => texto.replace(/\D/g, "");
 
 const andarSchema = z
   .object({
@@ -81,7 +80,7 @@ const obrigatorio = (mensagem: string) => z.string().trim().min(1, mensagem);
 export const orderSchema = z
   .object({
     customerName: obrigatorio("Informe o nome do cliente."),
-    customerPhone: z.string().refine((t) => [10, 11].includes(soDigitos(t).length), {
+    customerPhone: z.string().refine((t) => [10, 11].includes(apenasDigitos(t).length), {
       message: "Informe o telefone com DDD (10 ou 11 dígitos).",
     }),
     fulfillmentType: z.enum(["delivery", "pickup"]),
@@ -132,4 +131,3 @@ export const orderSchema = z
 export type OrderFormData = z.infer<typeof orderSchema>;
 export type OrderItemFormData = OrderFormData["items"][number];
 export type TierFormData = OrderItemFormData["tiers"][number];
-export { soDigitos };

@@ -166,7 +166,9 @@ describe("PedidoFormPage — novo pedido", () => {
     expect(screen.queryByLabelText(/^Rua/)).not.toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText(/^Nome/), "Ana");
-    await userEvent.type(screen.getByLabelText(/^Telefone/), "11988881111");
+    // A máscara formata enquanto digita e para no 11º dígito.
+    await userEvent.type(screen.getByLabelText(/^Telefone/), "1198888111199");
+    expect(screen.getByLabelText(/^Telefone/)).toHaveValue("(11) 98888-1111");
     fireEvent.change(screen.getByLabelText(/^Data de produção/), { target: { value: "2099-11-14" } });
     fireEvent.change(screen.getByLabelText(/^Retirada/), { target: { value: "2099-11-14T15:30" } });
     await userEvent.type(screen.getByLabelText(/^Título/), "Bolo");
@@ -180,6 +182,7 @@ describe("PedidoFormPage — novo pedido", () => {
     await waitFor(() => expect(chamadas.criado).toBeDefined());
     expect(chamadas.criado!.order).toMatchObject({
       fulfillment_type: "pickup",
+      customer_phone: "11988881111",
       delivery_at: "2099-11-14T15:30:00-03:00",
       address: { street: "", number: "", complement: "", neighborhood: "", city: "", reference: "" },
     });
@@ -273,6 +276,7 @@ describe("PedidoFormPage — editar", () => {
     const titulo = await screen.findByLabelText(/^Título/);
     expect(titulo).toHaveValue("Bolo Frozen do Pedro");
     expect(screen.getByLabelText(/^Nome/)).toHaveValue("Ana Souza");
+    expect(screen.getByLabelText(/^Telefone/)).toHaveValue("(11) 98888-1111");
     expect(screen.getByLabelText(/^Entrega/)).toHaveValue("2026-11-14T09:00");
     expect(screen.getByRole("combobox", { name: /^Forma do andar 1/ })).toHaveTextContent("Redondo 20 cm");
 
@@ -283,6 +287,7 @@ describe("PedidoFormPage — editar", () => {
     expect(await screen.findByText("detalhe do pedido")).toBeInTheDocument();
     const { order } = chamadas.editado!;
     expect(order.lock_version).toBe(3);
+    expect(order.customer_phone).toBe("11988881111"); // mascarado na tela, limpo no envio
     expect(order.items[0]).toMatchObject({
       id: 31,
       title: "Bolo Frozen da Maria",

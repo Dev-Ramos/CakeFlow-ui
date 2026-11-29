@@ -17,6 +17,7 @@ import { ResumoDeValores } from "@/ui/components/ResumoDeValores";
 import { useConfirm } from "@/ui/confirm/useConfirm";
 import { buttonVariants } from "@/ui/design-system/variants";
 import { cn } from "@/ui/lib/cn";
+import { mascararTelefone, TAMANHO_TELEFONE_MASCARADO } from "@/ui/lib/formatadores";
 import { useDebounce } from "@/ui/lib/useDebounce";
 import { toast } from "@/ui/toast/toast";
 import { BoloForm } from "../components/BoloForm";
@@ -122,6 +123,8 @@ function PedidoForm({ pedido }: { pedido?: Order }) {
               inputMode="tel"
               placeholder="(11) 98888-1111"
               autoComplete="off"
+              maxLength={TAMANHO_TELEFONE_MASCARADO}
+              mascara={mascararTelefone}
             />
           </div>
         </Card>
