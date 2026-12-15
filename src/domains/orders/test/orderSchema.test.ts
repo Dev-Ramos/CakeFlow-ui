@@ -82,9 +82,29 @@ describe("orderSchema", () => {
     ]);
   });
 
-  it("decoração exige ao menos um tipo", () => {
+  it("'Com decoração' exige ao menos uma decoração", () => {
     const pedido = pedidoValido();
     pedido.items[0] = { ...pedido.items[0], hasDecoration: true };
-    expect(mensagens(pedido)).toEqual(["Escolha ao menos um tipo de decoração."]);
+    expect(mensagens(pedido)).toEqual(["Adicione ao menos uma decoração."]);
+  });
+
+  it("cada decoração precisa de descrição", () => {
+    const pedido = pedidoValido();
+    pedido.items[0] = {
+      ...pedido.items[0],
+      hasDecoration: true,
+      decorations: [{ kind: "plaque", description: "   ", status: "pending" }],
+    };
+    expect(mensagens(pedido)).toEqual(["Descreva a decoração."]);
+  });
+
+  it("aceita decorações válidas e limita a 20 por bolo", () => {
+    const pedido = pedidoValido();
+    const decoracao = { kind: "pearls" as const, description: "Pérolas brancas", status: "pending" as const };
+    pedido.items[0] = { ...pedido.items[0], hasDecoration: true, decorations: [decoracao] };
+    expect(mensagens(pedido)).toEqual([]);
+
+    pedido.items[0] = { ...pedido.items[0], decorations: Array.from({ length: 21 }, () => decoracao) };
+    expect(mensagens(pedido)).toEqual(["No máximo 20 decorações por bolo."]);
   });
 });

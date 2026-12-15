@@ -1,7 +1,31 @@
 /** Tipos de pedido: `*Payload` é o JSON da API (inglês, snake_case); o resto é como o front usa. */
 
 export type FulfillmentType = "delivery" | "pickup";
-export type DecorationKind = "plaque" | "topper_3d" | "titura" | "other";
+export type DecorationKind = "plaque" | "topper_3d" | "fondant" | "painting" | "glitter" | "pearls" | "other";
+
+export type DecorationStatus = "pending" | "done";
+
+/** Decoração de um bolo (`order_item_decorations`). */
+export interface OrderDecorationPayload {
+  id: number;
+  position?: number;
+  kind: DecorationKind;
+  description: string;
+  /** Só pode ser concluída com o bolo `iced`. */
+  depends_on_cake: boolean;
+  status: DecorationStatus;
+  done_at: string | null;
+  done_by_id?: number | null;
+}
+
+export interface OrderDecoration {
+  id: number;
+  kind: DecorationKind;
+  description: string;
+  dependsOnCake: boolean;
+  status: DecorationStatus;
+  doneAt: string | null;
+}
 
 export interface Address {
   street: string;
@@ -113,8 +137,9 @@ export interface OrderItemPayload {
   colors: string | null;
   dedication_text: string | null;
   reference_image_url: string | null;
+  /** Derivado: o bolo tem alguma decoração (a API não aceita mais no corpo). */
   has_decoration: boolean;
-  decoration_kinds: DecorationKind[];
+  decorations: OrderDecorationPayload[];
   decoration_details: string | null;
   decoration_image_urls: string[];
   has_reinforcement: boolean;
@@ -160,7 +185,7 @@ export interface OrderItem {
   dedicationText: string;
   referenceImageUrl: string | null;
   hasDecoration: boolean;
-  decorationKinds: DecorationKind[];
+  decorations: OrderDecoration[];
   decorationDetails: string;
   decorationImageUrls: string[];
   hasReinforcement: boolean;
@@ -206,6 +231,13 @@ export interface TierInput {
   notes: string;
 }
 
+export interface DecorationInput {
+  /** Presente ao editar uma decoração já salva. */
+  id?: number;
+  kind: DecorationKind;
+  description: string;
+}
+
 export interface OrderItemInput {
   /** Presente ao editar um bolo existente; ausente = bolo novo. */
   id?: number;
@@ -216,8 +248,11 @@ export interface OrderItemInput {
   /** `signed_id` de `POST /uploads`; `undefined` mantém a imagem atual. */
   referenceImageSignedId?: string;
   removeReferenceImage?: boolean;
-  hasDecoration: boolean;
-  decorationKinds: DecorationKind[];
+  /**
+   * A lista final de decorações. `undefined` = não mexe nas decorações (a API mantém as atuais).
+   * Com `id` atualiza, sem `id` cria, e as que sumirem da lista são removidas.
+   */
+  decorations?: DecorationInput[];
   decorationDetails: string;
   decorationImageSignedIds: string[];
   hasReinforcement: boolean;

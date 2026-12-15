@@ -19,9 +19,9 @@ const STATUS: Record<string, { rotulo: string; tom: Tom }> = {
   baked: { rotulo: "Assado", tom: "info" },
   waiting_fillment: { rotulo: "Aguardando recheio", tom: "neutral" },
   filled: { rotulo: "Recheado", tom: "info" },
-  waiting_decoration: { rotulo: "Aguardando decoração", tom: "neutral" },
-  decorating: { rotulo: "Decorando", tom: "warning" },
-  decorated: { rotulo: "Decorado", tom: "success" },
+  decorating: { rotulo: "Sendo glaceado", tom: "warning" },
+  iced: { rotulo: "Glaçado", tom: "info" },
+  decorated: { rotulo: "Confeitado", tom: "success" },
 };
 
 export function statusInfo(status: string | null): {
@@ -45,19 +45,26 @@ export interface Bloqueios {
   estrutura: boolean;
   /** Recheios: depois que o bolo foi recheado. */
   recheios: boolean;
-  /** Modelo, cores, dedicatória e decoração: a partir de `decorating`. */
+  /** Modelo, cores, dedicatória, detalhes e imagens da decoração: a partir de `decorating`. */
   decoracao: boolean;
+  /** Editar ou remover as decorações já salvas: a partir de `decorating` (a concluída nunca muda). */
+  decoracoes: boolean;
+  /** Incluir decoração nova: só deixa de valer com o bolo confeitado (`decorated`). */
+  semNovasDecoracoes: boolean;
 }
 
 export function bloqueiosDoBolo(bolo?: OrderItem): Bloqueios {
-  if (!bolo) return { estrutura: false, recheios: false, decoracao: false };
+  if (!bolo) return { estrutura: false, recheios: false, decoracao: false, decoracoes: false, semNovasDecoracoes: false };
   const estrutura = bolo.tiers.some((andar) =>
     andar.layers.some((camada) => camada.status !== "waiting_bake"),
   );
+  const decoracaoIniciada = ["decorating", "iced", "decorated"].includes(bolo.status);
   return {
     estrutura,
     recheios: estrutura && bolo.status !== "waiting_fillment",
-    decoracao: ["decorating", "decorated"].includes(bolo.status),
+    decoracao: decoracaoIniciada,
+    decoracoes: decoracaoIniciada,
+    semNovasDecoracoes: bolo.status === "decorated",
   };
 }
 

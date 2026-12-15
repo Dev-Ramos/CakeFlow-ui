@@ -50,7 +50,7 @@ export const pedido: OrderPayload = {
       dedication_text: "Parabéns, Pedro!",
       reference_image_url: null,
       has_decoration: false,
-      decoration_kinds: [],
+      decorations: [],
       decoration_details: null,
       decoration_image_urls: [],
       has_reinforcement: false,

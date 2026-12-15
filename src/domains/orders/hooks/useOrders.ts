@@ -100,6 +100,16 @@ export function useCancellationRequests(params: {
   });
 }
 
+/** Registra a entrega ou a retirada. Erros (`order_not_ready_for_handover`) vão para o toast global. */
+export function useHandoverOrder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => ordersApi.handover(id),
+    // Em erro também recarrega: quem perdeu a corrida precisa ver o pedido já concluído.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ORDERS_KEY }),
+  });
+}
+
 export function useApproveCancellation() {
   const queryClient = useQueryClient();
   return useMutation({

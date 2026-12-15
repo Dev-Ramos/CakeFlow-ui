@@ -103,7 +103,14 @@ function paraPedido(p: OrderPayload): Order {
       dedicationText: i.dedication_text ?? "",
       referenceImageUrl: i.reference_image_url,
       hasDecoration: i.has_decoration,
-      decorationKinds: i.decoration_kinds ?? [],
+      decorations: (i.decorations ?? []).map((d) => ({
+        id: d.id,
+        kind: d.kind,
+        description: d.description,
+        dependsOnCake: d.depends_on_cake,
+        status: d.status,
+        doneAt: d.done_at,
+      })),
       decorationDetails: i.decoration_details ?? "",
       decorationImageUrls: i.decoration_image_urls ?? [],
       hasReinforcement: i.has_reinforcement,
@@ -147,8 +154,8 @@ function paraItemDoCorpo(i: OrderItemInput) {
     dedication_text: i.dedicationText,
     reference_image_signed_id: i.referenceImageSignedId,
     remove_reference_image: i.removeReferenceImage || undefined,
-    has_decoration: i.hasDecoration,
-    decoration_kinds: i.hasDecoration ? i.decorationKinds : [],
+    // `has_decoration` é derivado das decorações e não é mais aceito no corpo.
+    decorations: i.decorations?.map((d) => ({ id: d.id, kind: d.kind, description: d.description })),
     decoration_details: i.decorationDetails,
     // Sem chave = mantém as imagens que já estão no bolo.
     decoration_image_signed_ids:
@@ -254,6 +261,12 @@ export const ordersApi = {
       data: e.data ?? {},
       createdAt: e.created_at,
     }));
+  },
+
+  /** Registra a entrega ou a retirada: o pedido vira `completed` (`orders.handover`). */
+  handover: async (id: number): Promise<Order> => {
+    const { data } = await api.post<OrderPayload>(`${CAMINHO}/${id}/handover`);
+    return paraPedido(data);
   },
 
   /** Atendente: pede o cancelamento (o admin decide). */

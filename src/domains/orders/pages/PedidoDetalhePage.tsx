@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Circle, CircleCheck } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { useAuth } from "@/domains/auth/hooks/useAuth";
 import { Alert } from "@/ui/components/Alert";
@@ -13,11 +14,13 @@ import { buttonVariants } from "@/ui/design-system/variants";
 import { cn } from "@/ui/lib/cn";
 import { CancelamentoDialog } from "../components/CancelamentoDialog";
 import { useOrder, useOrderEvents } from "../hooks/useOrders";
+import { useRegistrarEntrega } from "../hooks/useRegistrarEntrega";
+import { acoesDoPedido } from "../lib/acoes";
 import { formatarData, formatarDataHora, formatarTelefone } from "../lib/datas";
 import { linhasDoPricing } from "../lib/linhasDoPricing";
-import { podeCancelar, STATUS_NAO_EDITAVEIS, statusInfo } from "../lib/status";
+import { statusInfo } from "../lib/status";
 import { TIPOS_DE_DECORACAO } from "../schemas/orderSchema";
-import type { Order, OrderItem } from "../types/order";
+import type { Order, OrderDecoration, OrderEvent, OrderItem } from "../types/order";
 
 const LISTA = "/pedidos";
 
@@ -30,9 +33,39 @@ const ROTULO_DO_EVENTO: Record<string, string> = {
   cancellation_denied: "Cancelamento negado",
   canceled: "Pedido cancelado",
   handed_over: "Entrega registrada",
+  item_status_changed: "Bolo mudou de etapa",
+  decoration_status_changed: "Decoração atualizada",
   bake_started: "Camada entrou no forno",
   bake_finished: "Camada saiu do forno",
 };
+
+/** O texto do evento; alguns dependem dos dados (`handed_over`, `item_status_changed`). */
+function rotuloDoEvento(evento: OrderEvent): string {
+  if (evento.kind === "handed_over") {
+    return evento.data.fulfillment_type === "pickup" ? "Retirada registrada" : "Entrega registrada";
+  }
+  if (evento.kind === "item_status_changed") {
+    const { item_position: posicao, title, automatic } = evento.data as {
+      item_position?: number;
+      title?: string;
+      automatic?: boolean;
+    };
+    const bolo = [posicao !== undefined && `Bolo ${posicao}`, title].filter(Boolean).join(" · ");
+    const etapa = bolo ? `${bolo} mudou de etapa` : ROTULO_DO_EVENTO.item_status_changed;
+    return automatic ? `${etapa} (automático)` : etapa;
+  }
+  if (evento.kind === "decoration_status_changed") {
+    const { item_position: posicao, title, decoration_kind: tipo } = evento.data as {
+      item_position?: number;
+      title?: string;
+      decoration_kind?: string;
+    };
+    const bolo = [posicao !== undefined && `Bolo ${posicao}`, title].filter(Boolean).join(" · ");
+    const decoracao = tipo ? `Decoração (${nomeDaDecoracao(tipo)})` : "Decoração";
+    return bolo ? `${bolo} · ${decoracao} atualizada` : `${decoracao} atualizada`;
+  }
+  return ROTULO_DO_EVENTO[evento.kind] ?? evento.kind;
+}
 
 const nomeDaDecoracao = (valor: string) => TIPOS_DE_DECORACAO.find((t) => t.value === valor)?.label ?? valor;
 
@@ -54,6 +87,39 @@ function Dado({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   );
 }
 
+/** As decorações do bolo e o andamento de cada uma (a designer conclui na tela Decoração). */
+function ChecklistDeDecoracoes({ decoracoes }: { decoracoes: OrderDecoration[] }) {
+  const prontas = decoracoes.filter((d) => d.status === "done").length;
+  return (
+    <div>
+      <h4 className="text-label-md text-tertiary">
+        Decorações{decoracoes.length > 0 && ` (${prontas}/${decoracoes.length} concluídas)`}
+      </h4>
+      {decoracoes.length === 0 ? (
+        <p className="text-body-md text-on-surface">Sem decoração.</p>
+      ) : (
+        <ul className="mt-1 space-y-1.5">
+          {decoracoes.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-center gap-2 text-body-md text-on-surface">
+              {d.status === "done" ? (
+                <CircleCheck size={16} aria-hidden="true" className="text-success-text" />
+              ) : (
+                <Circle size={16} aria-hidden="true" className="text-outline" />
+              )}
+              <span className="text-label-lg">{nomeDaDecoracao(d.kind)}</span>
+              <span>{d.description}</span>
+              {d.dependsOnCake && <Badge tone="info" size="sm">Depende do bolo</Badge>}
+              <Badge tone={d.status === "done" ? "success" : "neutral"} size="sm">
+                {d.status === "done" ? "Concluída" : "Pendente"}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function CartaoDoBolo({ bolo }: { bolo: OrderItem }) {
   return (
     <Card className="space-y-3">
@@ -68,13 +134,11 @@ function CartaoDoBolo({ bolo }: { bolo: OrderItem }) {
         <Dado rotulo="Cores">{bolo.colors}</Dado>
         <Dado rotulo="Dedicatória">{bolo.dedicationText}</Dado>
         <Dado rotulo="Blindagem">{bolo.hasReinforcement ? "Sim" : "Não"}</Dado>
-        <Dado rotulo="Decoração">
-          {bolo.hasDecoration ? bolo.decorationKinds.map(nomeDaDecoracao).join(", ") || "Sim" : "Não"}
-        </Dado>
         <Dado rotulo="Detalhes da decoração">{bolo.decorationDetails}</Dado>
         <Dado rotulo="Alergias">{bolo.allergiesNotes}</Dado>
         <Dado rotulo="Observações">{bolo.notes}</Dado>
       </dl>
+      <ChecklistDeDecoracoes decoracoes={bolo.decorations} />
       {(bolo.referenceImageUrl || bolo.decorationImageUrls.length > 0) && (
         <div className="flex flex-wrap gap-3">
           {bolo.referenceImageUrl && (
@@ -126,7 +190,7 @@ function LinhaDoTempo({ pedidoId }: { pedidoId: number }) {
         {eventos.data?.map((evento) => (
           <li key={evento.id} className="border-l-2 border-outline-variant pl-3">
             <p className="text-body-md text-on-surface">
-              {ROTULO_DO_EVENTO[evento.kind] ?? evento.kind}
+              {rotuloDoEvento(evento)}
               {evento.toStatus && <> — {statusInfo(evento.toStatus).rotulo}</>}
             </p>
             <p className="text-body-sm text-tertiary">
@@ -141,11 +205,17 @@ function LinhaDoTempo({ pedidoId }: { pedidoId: number }) {
   );
 }
 
+/** Bolos nessas etapas travam o cancelamento do pedido (RN-26). */
+const BOLO_SEM_CANCELAMENTO = ["decorating", "iced", "decorated"];
+
 function Detalhe({ pedido }: { pedido: Order }) {
   const { can } = useAuth();
+  const { registrar, registrando } = useRegistrarEntrega();
   const [cancelando, setCancelando] = useState<"direto" | "solicitar">();
-  const editavel = !STATUS_NAO_EDITAVEIS.includes(pedido.status);
-  const cancelavel = podeCancelar(pedido.status);
+  const acoes = acoesDoPedido(pedido.status, can);
+  // RN-26: com bolo já no glacê ou confeitado o pedido não cancela mais.
+  const cancelamentoBloqueado = pedido.items.some((bolo) => BOLO_SEM_CANCELAMENTO.includes(bolo.status));
+  const motivoDoBloqueio = "Não dá para cancelar: há bolo sendo glaceado, glaçado ou confeitado.";
   const entrega = pedido.fulfillmentType === "delivery";
   const { address } = pedido;
 
@@ -158,7 +228,12 @@ function Detalhe({ pedido }: { pedido: Order }) {
           <>
             <StatusBadge status={pedido.status} />
             {pedido.late && <Badge tone="danger">Atrasado</Badge>}
-            {can("orders.update") && editavel && (
+            {acoes.registrarEntrega && (
+              <Button loading={registrando} onClick={() => void registrar(pedido)}>
+                {entrega ? "Registrar entrega" : "Registrar retirada"}
+              </Button>
+            )}
+            {acoes.editar && (
               <Link
                 to={`/pedidos/${pedido.id}/editar`}
                 className={cn(buttonVariants({ variant: "secondary" }))}
@@ -166,13 +241,23 @@ function Detalhe({ pedido }: { pedido: Order }) {
                 Editar
               </Link>
             )}
-            {cancelavel && can("orders.request_cancel") && (
-              <Button variant="neutral" onClick={() => setCancelando("solicitar")}>
+            {acoes.solicitarCancelamento && (
+              <Button
+                variant="neutral"
+                disabled={cancelamentoBloqueado}
+                title={cancelamentoBloqueado ? motivoDoBloqueio : undefined}
+                onClick={() => setCancelando("solicitar")}
+              >
                 Solicitar cancelamento
               </Button>
             )}
-            {cancelavel && can("orders.cancel") && (
-              <Button variant="danger" onClick={() => setCancelando("direto")}>
+            {acoes.cancelar && (
+              <Button
+                variant="danger"
+                disabled={cancelamentoBloqueado}
+                title={cancelamentoBloqueado ? motivoDoBloqueio : undefined}
+                onClick={() => setCancelando("direto")}
+              >
                 Cancelar pedido
               </Button>
             )}

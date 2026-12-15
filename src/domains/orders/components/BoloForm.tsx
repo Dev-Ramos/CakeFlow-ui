@@ -11,9 +11,10 @@ import { Formulario } from "@/ui/components/formulario/Formulario";
 import { useCakeTypeOptions } from "../hooks/useOrders";
 import { ANDAR_NOVO } from "../lib/pedidoForm";
 import { bloqueiosDoBolo } from "../lib/status";
-import { MAX_ANDARES, MAX_CAMADAS, TIPOS_DE_DECORACAO, type OrderFormData } from "../schemas/orderSchema";
+import { MAX_ANDARES, MAX_CAMADAS, type OrderFormData } from "../schemas/orderSchema";
 import type { OrderItem } from "../types/order";
 import { CampoDeImagens } from "./CampoDeImagens";
+import { EditorDeDecoracoes } from "./EditorDeDecoracoes";
 
 const CAMADAS = Array.from({ length: MAX_CAMADAS }, (_, i) => ({
   value: i + 1,
@@ -37,6 +38,11 @@ export function BoloForm({ indice, salvo, podeRemover, onRemover }: Props) {
   const comDecoracao = watch(`${prefixo}.hasDecoration`);
   const imagemAtual = watch(`${prefixo}.referenceImageUrl`);
   const bloqueio = bloqueiosDoBolo(salvo);
+  // Desmarcar "Com decoração" removeria as salvas: não dá se alguma está travada (concluída ou depois do glacê).
+  const decoracoesSalvas = salvo?.decorations ?? [];
+  const semComoDesmarcar =
+    (bloqueio.decoracoes && decoracoesSalvas.length > 0) || decoracoesSalvas.some((d) => d.status === "done") ||
+    (bloqueio.semNovasDecoracoes && !comDecoracao);
 
   /**
    * Escolheu um tipo de bolo: a API não copia os padrões, então o formulário os traz (se o
@@ -131,7 +137,7 @@ export function BoloForm({ indice, salvo, podeRemover, onRemover }: Props) {
           <Formulario.Checkbox
             name={`${prefixo}.hasDecoration`}
             label="Com decoração"
-            disabled={bloqueio.decoracao}
+            disabled={semComoDesmarcar}
           />
           <Formulario.Checkbox
             name={`${prefixo}.hasReinforcement`}
@@ -141,17 +147,7 @@ export function BoloForm({ indice, salvo, podeRemover, onRemover }: Props) {
         </div>
         {comDecoracao && (
           <div className="space-y-4 rounded-lg border border-outline-variant p-3">
-            <Formulario.ComboboxMulti
-              name={`${prefixo}.decorationKinds`}
-              label="Tipos de decoração"
-              required
-              options={TIPOS_DE_DECORACAO.map((t) => ({
-                value: t.value,
-                label: t.label,
-              }))}
-              placeholder="Selecione"
-              disabled={bloqueio.decoracao}
-            />
+            <EditorDeDecoracoes prefixo={prefixo} bolo={indice + 1} bloqueio={bloqueio} />
             <Formulario.Textarea
               name={`${prefixo}.decorationDetails`}
               label="Detalhes da decoração"
