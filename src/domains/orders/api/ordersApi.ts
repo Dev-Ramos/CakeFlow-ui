@@ -203,8 +203,8 @@ export const ordersApi = {
   list: async (params: OrderListParams = {}): Promise<Paginated<OrderListItem>> => {
     const { data } = await api.get<Paginated<OrderListItemPayload>>(CAMINHO, {
       params: paraParametros(params),
-      // `status[]=a&status[]=b`, como o Rails espera.
-      paramsSerializer: { indexes: null },
+      // `status[]=a&status[]=b`, como o Rails espera (`indexes: null` tiraria os colchetes).
+      paramsSerializer: { indexes: false },
     });
     return mapPaginated(data, paraItemDaLista);
   },
