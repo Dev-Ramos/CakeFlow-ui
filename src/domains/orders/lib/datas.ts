@@ -15,6 +15,17 @@ export function deDatetimeLocal(valor: string): string {
   return `${valor}:00${FUSO}`;
 }
 
+/** Hoje no fuso do ateliê (`YYYY-MM-DD`), sem passar pelo fuso do navegador. */
+export function hojeEmSaoPaulo(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+}
+
+/** `2026-11-29` + `n` dias, sem fuso (aritmética no calendário). */
+export function somarDias(data: string, dias: number): string {
+  const [ano, mes, dia] = data.split("-").map(Number);
+  return new Date(Date.UTC(ano, mes - 1, dia + dias)).toISOString().slice(0, 10);
+}
+
 /** `2026-11-14` → `14/11/2026`. */
 export function formatarData(data: string): string {
   const [ano, mes, dia] = data.slice(0, 10).split("-");

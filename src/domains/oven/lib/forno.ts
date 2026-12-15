@@ -12,12 +12,6 @@ export function hora(iso: string): string {
   return iso.slice(11, 16);
 }
 
-/** `2026-11-29` + `n` dias, sem fuso (aritmética no calendário). */
-export function somarDias(data: string, dias: number): string {
-  const [ano, mes, dia] = data.split("-").map(Number);
-  return new Date(Date.UTC(ano, mes - 1, dia + dias)).toISOString().slice(0, 10);
-}
-
 export interface EventoDoHistorico extends OvenEvent {
   /** `active` depois de um `closed` no mesmo dia. */
   reacendido: boolean;

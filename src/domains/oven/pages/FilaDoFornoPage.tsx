@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "@/domains/auth/hooks/useAuth";
-import { formatarData } from "@/domains/orders/lib/datas";
+import { formatarData, hojeEmSaoPaulo, somarDias } from "@/domains/orders/lib/datas";
 import { ApiError } from "@/services/http/errors";
 import { Alert } from "@/ui/components/Alert";
 import { Button } from "@/ui/components/Button";
@@ -16,13 +16,7 @@ import { FichaTecnicaGaveta } from "../components/FichaTecnicaGaveta";
 import { FilaDeCamadas } from "../components/FilaDeCamadas";
 import { PainelDoForno } from "../components/PainelDoForno";
 import { useBakeQueue, useLayerTransition, useOvenStatus } from "../hooks/useOven";
-import { somarDias } from "../lib/forno";
 import type { LayerTransition, QueueLayer } from "../types/oven";
-
-/** Hoje no fuso do ateliê, para quem não pode ler o forno (sem `oven.view`). */
-function hojeEmSaoPaulo(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-}
 
 /** Fila do Forno (S-15): forno do dia, fila de camadas e bolos extras. */
 export function FilaDoFornoPage() {
@@ -110,7 +104,7 @@ export function FilaDoFornoPage() {
 
       {!fornoAtivo && can("layers.start_bake") && (
         <Alert tone="info" title="Fila somente leitura.">
-          {ehHoje || (deslocamento >= 1 && deslocamento <= 2)
+          {ehHoje
             ? "As camadas só entram no forno com o forno ativo hoje."
             : "Só a fila de hoje aceita colocar camadas no forno."}
         </Alert>
