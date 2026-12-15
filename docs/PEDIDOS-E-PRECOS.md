@@ -52,7 +52,18 @@ Cliente, entrega/endereço, cada bolo com andares e recheios, valores (se a API 
 Lista filtrada por situação (pendentes por padrão) com o motivo, quem pediu e o destino de cada bolo (`outcome`). **Aprovar** (cancela o pedido) e **Negar** pedem confirmação.
 
 ## Fora desta entrega (B.10 do contrato)
-Forno (F3), registrar entrega/retirada (F4), dúvidas (F5), bolos disponíveis e reaproveitamento de pedido cancelado (F6). `original_order` já aparece no detalhe.
+Dúvidas (F5), bolos disponíveis e reaproveitamento de pedido cancelado (F6). `original_order` já aparece no detalhe. O forno (F3) está em [FORNO.md](FORNO.md) e a entrega/retirada (F4) em [CONFEITARIA.md](CONFEITARIA.md).
 
 ## Testes
 `pricing/test/PrecosPage.test.tsx` (valores, envio por linha, erro por linha, somente leitura), `orders/test/Pedidos.test.tsx` (lista, filtros, detalhe, cancelamento, solicitações), `orders/test/PedidoForm.test.tsx` (criar, retirada, validações, upload, valores ao vivo, editar com `lock_version`, travas, `stale_order`), `orders/test/orderSchema.test.ts` (limites de recheio e andares, endereço, telefone, datas), `ui/lib/dinheiro.test.ts`, `ui/lib/formatadores.test.ts` e os itens novos do `Sidebar.test.tsx`.
+
+
+## Decorações do bolo
+
+Contrato: `docs/API-decoracao.md` da API. O bolo deixa de ter `decoration_kinds`; tem uma **lista de decorações** (`order_item_decorations`).
+
+- **Formulário:** "Com decoração" revela o `EditorDeDecoracoes`: por decoração, tipo (placa, topo 3D, pasta americana, pintura, glitter, pérolas, outro) e descrição obrigatória; adicionar (até 20) e remover. Pintura, glitter, pérolas e outro mostram o selo "Depende do bolo" (só ficam prontos com o glacê). O corpo leva `decorations: [{id?, kind, description}]`; `has_decoration` é derivado e **não** é mais enviado.
+- **Travas (iguais às da API):** incluir vale até o bolo ficar confeitado; editar e remover as salvas travam a partir de `decorating`; a concluída nunca muda nem sai. O checkbox "Com decoração" não desmarca se alguma está travada.
+- **Detalhe do pedido:** checklist por bolo ("Decorações (1/2 concluídas)", cada uma Pendente ou Concluída). O cancelamento fica desabilitado com bolo `decorating`, `iced` ou `decorated` (RN-26, `cancel_blocked`).
+- **Rótulos:** Sendo glaçado, Glaçado, Confeitado. Linha do tempo: `decoration_status_changed` e `item_status_changed` automático.
+- **Menu da lista** de pedidos não sabe a etapa dos bolos: o cancelamento lá continua habilitado e a API recusa (`cancel_blocked`).
