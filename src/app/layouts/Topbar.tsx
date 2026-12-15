@@ -4,6 +4,7 @@ import { useAuth } from "@/domains/auth/hooks/useAuth";
 import { Avatar } from "@/ui/components/Avatar";
 import { Button } from "@/ui/components/Button";
 import { Input } from "@/ui/components/Input";
+import { FornoIndicador } from "./FornoIndicador";
 
 export interface TopbarProps {
   onAbrirMenu: () => void;
@@ -41,6 +42,7 @@ export function Topbar({ onAbrirMenu }: TopbarProps) {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <FornoIndicador />
           <Button variant="ghost" size="icon" aria-label="Notificações" icon={<Bell size={20} />} />
           <span aria-hidden="true" className="h-6 w-px bg-outline-variant" />
           {usuario && (

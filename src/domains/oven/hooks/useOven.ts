@@ -5,11 +5,12 @@ import type { ExtraLayersInput, LayerStatus, LayerTransition, OvenEventInput } f
 
 export const OVEN_KEY = ["oven"] as const;
 
-export function useOvenStatus(enabled = true) {
+export function useOvenStatus(enabled = true, refetchInterval?: number) {
   return useQuery({
     queryKey: [...OVEN_KEY, "status"],
     queryFn: ovenApi.status,
     enabled,
+    refetchInterval,
   });
 }
 
