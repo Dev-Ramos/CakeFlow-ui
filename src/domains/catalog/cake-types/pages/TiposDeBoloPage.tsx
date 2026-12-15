@@ -74,12 +74,17 @@ export function TiposDeBoloPage() {
       key: "name",
       header: "Tipo de bolo",
       alinhamento: "esquerda",
+      className: "pl-6",
       render: (tipo) => (
         <div className="flex min-w-0 items-center gap-3">
           <Miniatura tipo={tipo} />
           <div className="min-w-0">
-            <p className="truncate text-label-md text-on-surface">{tipo.name}</p>
-            {tipo.description && <p className="truncate text-body-sm text-tertiary">{tipo.description}</p>}
+            <p className="wrap-anywhere text-label-md text-on-surface">{tipo.name}</p>
+            {tipo.description && (
+              <p className="line-clamp-2 wrap-anywhere text-body-sm text-tertiary" title={tipo.description}>
+                {tipo.description}
+              </p>
+            )}
           </div>
         </div>
       ),
@@ -147,6 +152,7 @@ export function TiposDeBoloPage() {
       key: "actions",
       header: "Ações",
       alinhamento: "direita",
+      className: "pr-6",
       render: (tipo) => (
         <AcoesDaLinha
           rotulo={`Ações do tipo de bolo ${tipo.name}`}
