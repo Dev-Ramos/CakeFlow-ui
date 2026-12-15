@@ -52,8 +52,13 @@ export const navPrincipal: NavItem[] = [
   { to: "/", label: "Início", icon: LayoutDashboard, end: true },
   { to: "/pedidos", label: "Pedidos", icon: Receipt, permission: "orders.index" },
   { to: "/fila-do-forno", label: "Fila do Forno", icon: CookingPot, permission: "bake_list.index" },
-  { to: "/lista-do-confeiteiro", label: "Lista do Confeiteiro", icon: ChefHat },
-  { to: "/decoracao", label: "Decoração", icon: Palette },
+  {
+    to: "/lista-do-confeiteiro",
+    label: "Lista do Confeiteiro",
+    icon: ChefHat,
+    permission: "decorate_list.index",
+  },
+  { to: "/decoracao", label: "Decoração", icon: Palette, permission: "decoration_list.index" },
   { to: "/bolos-disponiveis", label: "Bolos Disponíveis", icon: Store },
   { to: "/duvidas", label: "Dúvidas", icon: CircleHelp },
 ];

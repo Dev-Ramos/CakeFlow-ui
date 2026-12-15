@@ -5,6 +5,7 @@ import { authRoutes } from "@/domains/auth/routes";
 import { catalogRoutes } from "@/domains/catalog/routes";
 import { ordersRoutes } from "@/domains/orders/routes";
 import { ovenRoutes } from "@/domains/oven/routes";
+import { pastryRoutes } from "@/domains/pastry/routes";
 import { pricingRoutes } from "@/domains/pricing/routes";
 import { userManagementRoutes } from "@/domains/user-management/routes";
 import { Card } from "@/ui/components/Card";
@@ -57,6 +58,7 @@ export function AppRoutes() {
             {catalogRoutes}
             {ordersRoutes}
             {ovenRoutes}
+            {pastryRoutes}
             {pricingRoutes}
             {userManagementRoutes}
             <Route path="*" element={<EmConstrucao />} />
