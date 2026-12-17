@@ -19,7 +19,7 @@ interface Props {
 /**
  * Lista de decorações do bolo: tipo e descrição obrigatória de cada uma, adicionar e remover. A decoração
  * já concluída não muda nem sai, e depois do glacê (`decorating`) as salvas também travam, mas ainda dá
- * para incluir novas até o bolo ficar confeitado.
+ * para incluir novas até o bolo ficar finalizado.
  */
 export function EditorDeDecoracoes({ prefixo, bolo, bloqueio }: Props) {
   const { watch, formState } = useFormContext<OrderFormData>();

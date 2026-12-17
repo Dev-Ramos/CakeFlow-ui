@@ -37,7 +37,7 @@ export function CartaoDoBolo({ bolo, hoje, movendo, onAvancar }: Props) {
 
   const podeAvancar = nextStatus !== null && can(PERMISSAO_DA_TRANSICAO);
   const esperaForno = nextStatus === "filled" && camadasPendentes(bolo);
-  // Glaçado, mas ainda com decoração por fazer: o bolo só fica confeitado quando a designer terminar.
+  // Glaçado, mas ainda com decoração por fazer: o bolo só fica finalizado quando a designer terminar.
   const { feitas, total } = progressoDasDecoracoes(bolo);
   const aguardaDecoracoes = bolo.status === "iced" && feitas < total;
 

@@ -384,7 +384,7 @@ describe("PedidoFormPage — editar", () => {
       expect(screen.getByRole("button", { name: "Adicionar decoração" })).toBeEnabled();
     });
 
-    it("decoração concluída nunca muda; bolo confeitado não aceita decoração nova", async () => {
+    it("decoração concluída nunca muda; bolo finalizado não aceita decoração nova", async () => {
       logarComo(PERMISSOES);
       apiDePedidos();
       pedidoComDecoracoes("filled", [decoracao(1, "plaque", "done"), decoracao(2, "glitter", "pending")]);
@@ -395,7 +395,7 @@ describe("PedidoFormPage — editar", () => {
       expect(screen.getByLabelText(/^Descrição da decoração 2/)).toBeEnabled();
     });
 
-    it("confeitado: não inclui decoração nova", async () => {
+    it("finalizado: não inclui decoração nova", async () => {
       logarComo(PERMISSOES);
       apiDePedidos();
       pedidoComDecoracoes("decorated", [decoracao(1, "plaque", "done")]);

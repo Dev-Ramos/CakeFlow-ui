@@ -21,7 +21,7 @@ const STATUS: Record<string, { rotulo: string; tom: Tom }> = {
   filled: { rotulo: "Recheado", tom: "info" },
   decorating: { rotulo: "Sendo glaceado", tom: "warning" },
   iced: { rotulo: "Glaçado", tom: "info" },
-  decorated: { rotulo: "Confeitado", tom: "success" },
+  decorated: { rotulo: "Finalizado", tom: "success" },
 };
 
 export function statusInfo(status: string | null): {
@@ -49,7 +49,7 @@ export interface Bloqueios {
   decoracao: boolean;
   /** Editar ou remover as decorações já salvas: a partir de `decorating` (a concluída nunca muda). */
   decoracoes: boolean;
-  /** Incluir decoração nova: só deixa de valer com o bolo confeitado (`decorated`). */
+  /** Incluir decoração nova: só deixa de valer com o bolo finalizado (`decorated`). */
   semNovasDecoracoes: boolean;
 }
 
