@@ -346,6 +346,34 @@ describe("Lista do Confeiteiro", () => {
   });
 });
 
+describe("Botão Dúvida dos cartões", () => {
+  it("leva à tela de dúvidas com o pedido já escolhido, só para quem pode criar dúvida", async () => {
+    logarComo([...CONFEITEIRO, "questions.create"]);
+    apiDaConfeitaria();
+    renderLista("confeiteiro");
+
+    const links = await screen.findAllByRole("link", { name: "Fazer uma dúvida sobre PED-0012" });
+    expect(links[0]).toHaveAttribute("href", "/duvidas?nova=1&pedido=12&codigo=PED-0012");
+  });
+
+  it("não aparece sem questions.create", async () => {
+    logarComo(CONFEITEIRO);
+    apiDaConfeitaria();
+    renderLista("confeiteiro");
+
+    await screen.findAllByRole("button", { name: /Ver detalhes/ });
+    expect(screen.queryByRole("link", { name: /Fazer uma dúvida/ })).not.toBeInTheDocument();
+  });
+
+  it("também aparece nos cartões da decoração", async () => {
+    logarComo([...DECORACAO, "questions.create"]);
+    apiDaConfeitaria();
+    renderLista("decoracao");
+
+    expect((await screen.findAllByRole("link", { name: /Fazer uma dúvida sobre PED-/ })).length).toBeGreaterThan(0);
+  });
+});
+
 describe("Decoração", () => {
   it("lista os bolos com as decorações pendentes, a referência e as medidas da forma", async () => {
     logarComo(DECORACAO);

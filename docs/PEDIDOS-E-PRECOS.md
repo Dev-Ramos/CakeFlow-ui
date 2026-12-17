@@ -52,7 +52,7 @@ Cliente, entrega/endereço, cada bolo com andares e recheios, valores (se a API 
 Lista filtrada por situação (pendentes por padrão) com o motivo, quem pediu e o destino de cada bolo (`outcome`). **Aprovar** (cancela o pedido) e **Negar** pedem confirmação.
 
 ## Fora desta entrega (B.10 do contrato)
-Dúvidas (F5), bolos disponíveis e reaproveitamento de pedido cancelado (F6). `original_order` já aparece no detalhe. O forno (F3) está em [FORNO.md](FORNO.md) e a entrega/retirada (F4) em [CONFEITARIA.md](CONFEITARIA.md).
+Bolos disponíveis e reaproveitamento de pedido cancelado (F6). As dúvidas (F5) estão em [DUVIDAS.md](DUVIDAS.md). `original_order` já aparece no detalhe. O forno (F3) está em [FORNO.md](FORNO.md) e a entrega/retirada (F4) em [CONFEITARIA.md](CONFEITARIA.md).
 
 ## Testes
 `pricing/test/PrecosPage.test.tsx` (valores, envio por linha, erro por linha, somente leitura), `orders/test/Pedidos.test.tsx` (lista, filtros, detalhe, cancelamento, solicitações), `orders/test/PedidoForm.test.tsx` (criar, retirada, validações, upload, valores ao vivo, editar com `lock_version`, travas, `stale_order`), `orders/test/orderSchema.test.ts` (limites de recheio e andares, endereço, telefone, datas), `ui/lib/dinheiro.test.ts`, `ui/lib/formatadores.test.ts` e os itens novos do `Sidebar.test.tsx`.

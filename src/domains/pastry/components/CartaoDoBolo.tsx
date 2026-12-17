@@ -8,6 +8,7 @@ import { Card } from "@/ui/components/Card";
 import { cn } from "@/ui/lib/cn";
 import { camadasPendentes, PERMISSAO_DA_TRANSICAO, progressoDasDecoracoes, rotuloDaAcao } from "../lib/pastry";
 import type { CakeTransition, QueueCake } from "../types/pastry";
+import { BotaoDuvida } from "./BotaoDuvida";
 import { CabecalhoDoBolo } from "./CabecalhoDoBolo";
 import { Dado } from "./Dado";
 import { DetalhesDoBoloDialog } from "./DetalhesDoBoloDialog";
@@ -117,6 +118,7 @@ export function CartaoDoBolo({ bolo, hoje, movendo, onAvancar }: Props) {
           {bolo.layers.baked}/{bolo.layers.total} {bolo.layers.total === 1 ? "camada assada" : "camadas assadas"}
           {esperaForno && podeAvancar && <span className="ml-2 text-oven-text">Aguardando as camadas assarem.</span>}
         </p>
+        <BotaoDuvida pedido={order} />
         <Button
           variant="neutral"
           size="sm"

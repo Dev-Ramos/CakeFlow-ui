@@ -56,9 +56,12 @@ As duas telas usam o mesmo componente `ListaDeProducao` (período, etapas, resum
 
 `src/domains/pastry/test/Pastry.test.tsx` (MSW): campos da lista, parâmetros enviados (`status[]`, `from`, `to`), troca de período e período personalizado, etapas e contagens, bolo em cancelamento, avanço com `to` e `from`, trava do recheio com camada pendente, permissão do destino, `409 stale_status` e a decoração (imagens, medidas, rótulos). Em `orders/test`, a entrega e a retirada (confirmação, permissão, status, corrida) e os rótulos novos da linha do tempo.
 
+## Dúvida
+
+Os cartões da lista do confeiteiro e da decoração têm o botão **Dúvida** (`questions.create`): leva a `/duvidas?nova=1&pedido=<id>&codigo=<código>`, que abre o modal de nova dúvida com o pedido já escolhido. A dúvida é do pedido, não do bolo. Ver [DUVIDAS.md](DUVIDAS.md).
+
 ## Não implementado
 
-- **Botão "Dúvida"** dos cartões: depende da F5.
 - **Dados do design que a API não manda:** telefone do cliente, paleta de cores com códigos, passo a passo ("Instrução de higiene"), tempo em bancada, quem está decorando e "70% pronto", temperatura e umidade, câmara fria, foto de auditoria, "Liberar para expedição" na decoração (a entrega é registrada no detalhe do pedido).
 - **"Pausar decoração"** e **"Revisar / retocar"**: o contrato não tem volta de status.
 - **Busca** da barra superior, que o design mostra nas duas telas.

@@ -3,6 +3,8 @@ import { Route, Routes } from "react-router";
 import { accountRoutes } from "@/domains/account/routes";
 import { authRoutes } from "@/domains/auth/routes";
 import { catalogRoutes } from "@/domains/catalog/routes";
+import { doubtsRoutes } from "@/domains/doubts/routes";
+import { notificationsRoutes } from "@/domains/notifications/routes";
 import { ordersRoutes } from "@/domains/orders/routes";
 import { ovenRoutes } from "@/domains/oven/routes";
 import { pastryRoutes } from "@/domains/pastry/routes";
@@ -56,6 +58,8 @@ export function AppRoutes() {
             <Route index element={<Inicio />} />
             {accountRoutes}
             {catalogRoutes}
+            {doubtsRoutes}
+            {notificationsRoutes}
             {ordersRoutes}
             {ovenRoutes}
             {pastryRoutes}

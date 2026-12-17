@@ -2,6 +2,8 @@ import { useId, useState } from "react";
 import { Cake, ChevronDown } from "lucide-react";
 import { NavLink, useLocation } from "react-router";
 import { useAuth } from "@/domains/auth/hooks/useAuth";
+import { useUnreadCounts } from "@/domains/notifications/hooks/useNotifications";
+import { Contador } from "@/ui/components/Contador";
 import { cn } from "@/ui/lib/cn";
 import {
   filtrarPorPermissao,
@@ -15,8 +17,20 @@ import {
 /** No tablet a sidebar vira um dock só de ícones (72px): esconde os rótulos. */
 const rotulo = "md:max-lg:hidden";
 
+/** Chats com mensagem não vista, no item Dúvidas. No dock do tablet vira um selo no canto do ícone. */
+function ContadorDeDuvidas() {
+  const contadores = useUnreadCounts();
+  return (
+    <Contador
+      valor={contadores.data?.chats ?? 0}
+      rotulo="conversas com mensagens não lidas"
+      className="ml-auto md:max-lg:absolute md:max-lg:right-0.5 md:max-lg:top-0.5 md:max-lg:ml-0"
+    />
+  );
+}
+
 const baseDoItem = cn(
-  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-on-surface-variant",
+  "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-on-surface-variant",
   "transition-all duration-150 active:scale-[0.99]",
   "hover:bg-surface-container-low hover:text-on-surface",
   "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
@@ -46,6 +60,7 @@ function ItemDeNavegacao({
     >
       {!semIcone && <Icone size={20} aria-hidden="true" className="shrink-0" />}
       <span className={cn("text-label-md", !semIcone && rotulo)}>{item.label}</span>
+      {item.indicador === "duvidas" && <ContadorDeDuvidas />}
     </NavLink>
   );
 }

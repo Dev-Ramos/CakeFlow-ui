@@ -9,6 +9,7 @@ import { Card } from "@/ui/components/Card";
 import { cn } from "@/ui/lib/cn";
 import { PERMISSAO_DA_DECORACAO } from "../lib/pastry";
 import type { QueueCake, QueueDecoration } from "../types/pastry";
+import { BotaoDuvida } from "./BotaoDuvida";
 import { CabecalhoDoBolo } from "./CabecalhoDoBolo";
 import { Dado } from "./Dado";
 import { DetalhesDoBoloDialog } from "./DetalhesDoBoloDialog";
@@ -137,7 +138,8 @@ export function CartaoDeDecoracao({ bolo, hoje, concluindo, onConcluir }: Props)
         </ul>
       </div>
 
-      <div className="flex justify-end border-t border-outline-variant pt-3">
+      <div className="flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-3">
+        <BotaoDuvida pedido={order} />
         <Button
           variant="neutral"
           size="sm"
