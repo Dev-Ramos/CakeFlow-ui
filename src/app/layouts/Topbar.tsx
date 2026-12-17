@@ -1,6 +1,7 @@
-import { Bell, LogOut, Menu, Search } from "lucide-react";
+import { LogOut, Menu, Search } from "lucide-react";
 import { Link } from "react-router";
 import { useAuth } from "@/domains/auth/hooks/useAuth";
+import { SinoDeNotificacoes } from "@/domains/notifications/components/SinoDeNotificacoes";
 import { Avatar } from "@/ui/components/Avatar";
 import { Button } from "@/ui/components/Button";
 import { Input } from "@/ui/components/Input";
@@ -43,7 +44,7 @@ export function Topbar({ onAbrirMenu }: TopbarProps) {
         </div>
         <div className="flex items-center gap-2">
           <FornoIndicador />
-          <Button variant="ghost" size="icon" aria-label="Notificações" icon={<Bell size={20} />} />
+          <SinoDeNotificacoes />
           <span aria-hidden="true" className="h-6 w-px bg-outline-variant" />
           {usuario && (
             <Link

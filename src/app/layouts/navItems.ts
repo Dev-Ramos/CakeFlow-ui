@@ -29,6 +29,8 @@ export interface NavItem {
    * uma delas. Sem ela, é visível a todos.
    */
   permission?: string | string[];
+  /** Selo numérico ao lado do rótulo (hoje só as dúvidas com mensagem não vista). */
+  indicador?: "duvidas";
 }
 
 /** Grupo expansível: aparece só se ao menos um filho estiver visível. */
@@ -60,7 +62,7 @@ export const navPrincipal: NavItem[] = [
   },
   { to: "/decoracao", label: "Decoração", icon: Palette, permission: "decoration_list.index" },
   { to: "/bolos-disponiveis", label: "Bolos Disponíveis", icon: Store },
-  { to: "/duvidas", label: "Dúvidas", icon: CircleHelp },
+  { to: "/duvidas", label: "Dúvidas", icon: CircleHelp, permission: "questions.index", indicador: "duvidas" },
 ];
 
 export const navRodape: NavEntry[] = [

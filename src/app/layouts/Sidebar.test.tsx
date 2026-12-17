@@ -1,8 +1,10 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
-import { renderAuth } from "@/domains/auth/test/renderAuth";
+import { API, renderAuth } from "@/domains/auth/test/renderAuth";
 import { limparSessao, logarComo } from "@/domains/user-management/test/sessao";
+import { server } from "@/test/server";
 import { Sidebar } from "./Sidebar";
 
 function renderSidebar() {
@@ -113,5 +115,25 @@ describe("Sidebar", () => {
       "/administracao/solicitacoes-de-cancelamento",
     );
     expect(screen.queryByRole("link", { name: "Preços e acréscimos" })).not.toBeInTheDocument();
+  });
+
+  it("mostra Dúvidas só com questions.index, com o selo de conversas não lidas", async () => {
+    logarComo(["orders.index"]);
+    const { unmount } = renderSidebar();
+    expect(screen.queryByRole("link", { name: /Dúvidas/ })).not.toBeInTheDocument();
+    unmount();
+
+    server.use(
+      http.get(`${API}/notifications/unread_count`, () =>
+        HttpResponse.json({ unread_notifications: 4, unread_chats: 3 }),
+      ),
+    );
+    logarComo(["questions.index"]);
+    renderSidebar();
+
+    const link = screen.getByRole("link", { name: /Dúvidas/ });
+    expect(link).toHaveAttribute("href", "/duvidas");
+    expect(await screen.findByText("3")).toBeInTheDocument();
+    expect(link).toHaveTextContent("conversas com mensagens não lidas");
   });
 });
