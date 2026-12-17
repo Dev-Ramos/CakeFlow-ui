@@ -16,6 +16,8 @@ export interface OrderDecorationPayload {
   status: DecorationStatus;
   done_at: string | null;
   done_by_id?: number | null;
+  /** Quem concluiu; `null` enquanto pendente ou se o usuário foi removido. */
+  done_by?: RefPayload | null;
 }
 
 export interface OrderDecoration {
@@ -25,6 +27,7 @@ export interface OrderDecoration {
   dependsOnCake: boolean;
   status: DecorationStatus;
   doneAt: string | null;
+  doneByName: string | null;
 }
 
 export interface Address {
@@ -309,7 +312,8 @@ export interface OrderEventPayload {
   user: RefPayload | null;
   from_status: string | null;
   to_status: string | null;
-  note: string | null;
+  /** A timeline do bolo (`/order_items/:id/events`) não manda a nota. */
+  note?: string | null;
   data: Record<string, unknown>;
   created_at: string;
 }

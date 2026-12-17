@@ -1,13 +1,41 @@
 import { ExternalLink } from "lucide-react";
-import { formatarData } from "@/domains/orders/lib/datas";
+import { eventosParaTimeline } from "@/domains/orders/lib/eventosParaTimeline";
+import { formatarData, formatarDataHora } from "@/domains/orders/lib/datas";
 import { TIPOS_DE_DECORACAO } from "@/domains/orders/schemas/orderSchema";
 import { Alert } from "@/ui/components/Alert";
 import { Badge } from "@/ui/components/Badge";
+import { LinhaDoTempo } from "@/ui/components/LinhaDoTempo";
+import { LoadingState } from "@/ui/components/LoadingState";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/ui/components/Dialog";
 import type { QueueCake } from "../types/pastry";
+import { useItemEvents } from "../hooks/usePastry";
 import { Dado } from "./Dado";
 
 const nomeDaDecoracao = (valor: string) => TIPOS_DE_DECORACAO.find((t) => t.value === valor)?.label ?? valor;
+
+/** Do forno à finalização do bolo, com o nome de quem fez cada etapa. Só carrega com o modal aberto. */
+function LinhaDoTempoDoBolo({ itemId }: { itemId: number }) {
+  const eventos = useItemEvents(itemId);
+  return (
+    <div>
+      <h3 className="text-label-md text-tertiary">Linha do tempo</h3>
+      <div className="mt-2">
+        {eventos.isPending && <LoadingState title="Carregando a linha do tempo" />}
+        {eventos.isError && (
+          <Alert tone="danger" title="Não foi possível carregar a linha do tempo.">
+            {eventos.error.message}
+          </Alert>
+        )}
+        {eventos.data?.length === 0 && (
+          <p className="text-body-md text-tertiary">
+            Ainda sem movimentações. A linha do tempo começa quando a primeira camada entra no forno.
+          </p>
+        )}
+        {eventos.data && eventos.data.length > 0 && <LinhaDoTempo itens={eventosParaTimeline(eventos.data)} />}
+      </div>
+    </div>
+  );
+}
 
 interface Props {
   bolo: QueueCake;
@@ -83,6 +111,12 @@ export function DetalhesDoBoloDialog({ bolo, hoje, onClose }: Props) {
                         Concluída
                       </Badge>
                     )}
+                    {decoracao.status === "done" && decoracao.doneAt && (
+                      <span className="text-body-sm text-tertiary">
+                        {decoracao.doneByName ? `por ${decoracao.doneByName}, ` : ""}
+                        {formatarDataHora(decoracao.doneAt)}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -128,6 +162,8 @@ export function DetalhesDoBoloDialog({ bolo, hoje, onClose }: Props) {
               </div>
             </div>
           )}
+
+          <LinhaDoTempoDoBolo itemId={bolo.id} />
 
           <p className="text-body-sm text-tertiary">
             {bolo.layers.baked}/{bolo.layers.total} {bolo.layers.total === 1 ? "camada assada" : "camadas assadas"}

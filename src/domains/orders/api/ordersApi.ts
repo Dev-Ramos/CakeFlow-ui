@@ -110,6 +110,7 @@ function paraPedido(p: OrderPayload): Order {
         dependsOnCake: d.depends_on_cake,
         status: d.status,
         doneAt: d.done_at,
+        doneByName: d.done_by?.name ?? null,
       })),
       decorationDetails: i.decoration_details ?? "",
       decorationImageUrls: i.decoration_image_urls ?? [],
@@ -142,6 +143,20 @@ function paraPedido(p: OrderPayload): Order {
     totalCents: p.total_cents ?? null,
     createdAt: p.created_at,
     updatedAt: p.updated_at,
+  };
+}
+
+/** Evento da linha do tempo (do pedido ou do bolo): quem fez, o quê e quando. */
+export function paraEvento(e: OrderEventPayload): OrderEvent {
+  return {
+    id: e.id,
+    kind: e.kind,
+    userName: e.user?.name ?? null,
+    fromStatus: e.from_status,
+    toStatus: e.to_status,
+    note: e.note ?? "",
+    data: e.data ?? {},
+    createdAt: e.created_at,
   };
 }
 
@@ -251,16 +266,7 @@ export const ordersApi = {
 
   events: async (id: number): Promise<OrderEvent[]> => {
     const { data } = await api.get<{ data: OrderEventPayload[] }>(`${CAMINHO}/${id}/events`);
-    return data.data.map((e) => ({
-      id: e.id,
-      kind: e.kind,
-      userName: e.user?.name ?? null,
-      fromStatus: e.from_status,
-      toStatus: e.to_status,
-      note: e.note ?? "",
-      data: e.data ?? {},
-      createdAt: e.created_at,
-    }));
+    return data.data.map(paraEvento);
   },
 
   /** Registra a entrega ou a retirada: o pedido vira `completed` (`orders.handover`). */

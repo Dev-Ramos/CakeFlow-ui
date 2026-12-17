@@ -1,5 +1,6 @@
 import { api } from "@/services/http/api";
-import type { DecorationStatus } from "@/domains/orders/types/order";
+import { paraEvento } from "@/domains/orders/api/ordersApi";
+import type { DecorationStatus, OrderEvent, OrderEventPayload } from "@/domains/orders/types/order";
 import type {
   CakeStatus,
   CakeTransition,
@@ -42,6 +43,8 @@ function paraBolo(p: QueueCakePayload): QueueCake {
       description: d.description,
       dependsOnCake: d.depends_on_cake,
       status: d.status,
+      doneAt: d.done_at ?? null,
+      doneByName: d.done_by?.name ?? null,
       available: d.available ?? true,
     })),
     decorationDetails: p.decoration_details ?? "",
@@ -77,6 +80,12 @@ export const pastryApi = {
 
   /** Lista de decoração: só bolos com decoração (`decoration_list.index`). */
   decorationQueue: (params: QueueParams) => listar("/decoration_queue", params),
+
+  /** Linha do tempo do bolo (forno, glacê e decorações), com quem fez cada coisa. */
+  itemEvents: async (itemId: number): Promise<OrderEvent[]> => {
+    const { data } = await api.get<{ data: OrderEventPayload[] }>(`/order_items/${itemId}/events`);
+    return data.data.map(paraEvento);
+  },
 
   /** Conclui (`done`) ou reabre (`pending`) uma decoração (`items.update_decoration_status`). */
   setDecorationStatus: async (itemId: number, decorationId: number, status: DecorationStatus): Promise<QueueCake> => {

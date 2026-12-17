@@ -20,6 +20,8 @@ export interface QueueDecorationPayload {
   depends_on_cake: boolean;
   status: DecorationStatus;
   done_at: string | null;
+  /** Quem concluiu; `null` enquanto pendente. */
+  done_by?: { id: number; name: string } | null;
   /** Só na lista de decoração: `false` se depende do bolo e ele ainda não está `iced`. */
   available?: boolean;
 }
@@ -100,6 +102,8 @@ export interface QueueDecoration {
   description: string;
   dependsOnCake: boolean;
   status: DecorationStatus;
+  doneAt: string | null;
+  doneByName: string | null;
   /** Pode ser concluída agora (só a lista de decoração diz; sem o campo, vale `true`). */
   available: boolean;
 }

@@ -243,6 +243,7 @@ describe("PedidoDetalhePage", () => {
               depends_on_cake: false,
               status: "done" as const,
               done_at: "2026-11-14T10:00:00-03:00",
+              done_by: { id: 7, name: "Marina Costa" },
             },
             {
               id: 2,
@@ -267,6 +268,7 @@ describe("PedidoDetalhePage", () => {
       expect(screen.getByText("Glitter dourado")).toBeInTheDocument();
       expect(screen.getByText("Concluída")).toBeInTheDocument();
       expect(screen.getByText("Pendente")).toBeInTheDocument();
+      expect(screen.getByText(/por Marina Costa, 14\/11\/2026 10:00/)).toBeInTheDocument();
       expect(screen.getByText("Depende do bolo")).toBeInTheDocument();
     });
 
@@ -366,6 +368,50 @@ describe("PedidoDetalhePage", () => {
 
     expect(await screen.findByText("Camada entrou no forno")).toBeInTheDocument();
     expect(screen.getByText("Camada saiu do forno")).toBeInTheDocument();
+  });
+
+  it("a linha do tempo diz quem fez cada coisa e nomeia a camada, a decoração e a entrega", async () => {
+    logarComo(["orders.read"]);
+    apiDoPedido();
+    const evento = (id: number, kind: string, user: string, data: object, to_status: string | null = null) => ({
+      id,
+      kind,
+      user: { id, name: user },
+      from_status: null,
+      to_status,
+      note: null,
+      data,
+      created_at: `2026-11-14T0${id}:00:00-03:00`,
+    });
+    server.use(
+      http.get(`${API}/orders/12/events`, () =>
+        HttpResponse.json({
+          data: [
+            evento(1, "created", "Renata Alves", {}, "booked"),
+            evento(2, "bake_started", "Carlos Souza", { item_position: 1, title: "Frozen", tier_level: 1, layer_index: 2 }),
+            evento(
+              3,
+              "decoration_status_changed",
+              "Marina Costa",
+              { item_position: 1, title: "Frozen", decoration_kind: "glitter", decoration_description: "Dourado" },
+              "done",
+            ),
+            evento(4, "handed_over", "Paula Reis", { fulfillment_type: "pickup" }, "completed"),
+          ],
+        }),
+      ),
+    );
+    renderRotas("/pedidos/12");
+
+    expect(await screen.findByText(/Pedido criado/)).toBeInTheDocument();
+    // "Criado por" no detalhe e o evento na linha do tempo.
+    expect(screen.getAllByText(/Renata Alves/).length).toBe(2);
+    expect(screen.getByText(/Bolo 1 · Frozen: andar 1, camada 2 entrou no forno/)).toBeInTheDocument();
+    expect(screen.getByText(/Carlos Souza/)).toBeInTheDocument();
+    expect(screen.getByText(/Bolo 1 · Frozen · Decoração \(Glitter: Dourado\) concluída/)).toBeInTheDocument();
+    expect(screen.getByText(/Marina Costa/)).toBeInTheDocument();
+    expect(screen.getByText(/Retirada registrada/)).toBeInTheDocument();
+    expect(screen.getByText(/Paula Reis/)).toBeInTheDocument();
   });
 
   it("a linha do tempo nomeia a etapa do bolo e a retirada ou entrega registrada", async () => {

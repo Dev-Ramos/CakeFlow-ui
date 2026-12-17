@@ -109,7 +109,7 @@ export const decorando: QueueCakePayload = {
   title: "Bolo vintage",
 };
 
-/** Glacê pronto, com 2 das 3 decorações feitas: ainda não está confeitado. */
+/** Glacê pronto, com 2 das 3 decorações feitas: ainda não está finalizado. */
 export const glacado: QueueCakePayload = {
   ...comDecoracao,
   id: 47,
@@ -118,8 +118,24 @@ export const glacado: QueueCakePayload = {
   next_status: null,
   title: "Bolo glaçado",
   decorations: [
-    { id: 3, kind: "plaque", description: "Parabéns", depends_on_cake: false, status: "done", done_at: null },
-    { id: 4, kind: "glitter", description: "Glitter dourado", depends_on_cake: true, status: "done", done_at: null },
+    {
+      id: 3,
+      kind: "plaque",
+      description: "Parabéns",
+      depends_on_cake: false,
+      status: "done",
+      done_at: "2026-12-10T10:00:00-03:00",
+      done_by: { id: 7, name: "Marina Costa" },
+    },
+    {
+      id: 4,
+      kind: "glitter",
+      description: "Glitter dourado",
+      depends_on_cake: true,
+      status: "done",
+      done_at: "2026-12-10T10:20:00-03:00",
+      done_by: { id: 7, name: "Marina Costa" },
+    },
     { id: 5, kind: "pearls", description: "Pérolas brancas", depends_on_cake: true, status: "pending", done_at: null },
   ],
 };

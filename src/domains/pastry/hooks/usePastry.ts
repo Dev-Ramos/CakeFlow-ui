@@ -22,6 +22,14 @@ export function useDecorationQueue(params: QueueParams) {
   });
 }
 
+/** Linha do tempo do bolo, só buscada com o modal de detalhes aberto. */
+export function useItemEvents(itemId: number) {
+  return useQuery({
+    queryKey: [...PASTRY_KEY, "events", itemId],
+    queryFn: () => pastryApi.itemEvents(itemId),
+  });
+}
+
 /** Conclui ou reabre uma decoração. Concluir a última de um bolo glaçado o confeita e pode concluir o pedido. */
 export function useDecorationStatus() {
   const queryClient = useQueryClient();

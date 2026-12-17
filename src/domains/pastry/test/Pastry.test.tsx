@@ -39,10 +39,13 @@ interface Opcoes {
   transicao?: () => Response;
   /** Resposta do PATCH da decoração (padrão: 200 com o bolo). */
   decoracao?: () => Response;
+  /** Eventos da linha do tempo do bolo (padrão: nenhum). */
+  eventos?: unknown[];
 }
 
-function apiDaConfeitaria({ bolos = [aguardandoRecheio, camadaNoForno], transicao, decoracao }: Opcoes = {}) {
+function apiDaConfeitaria({ bolos = [aguardandoRecheio, camadaNoForno], transicao, decoracao, eventos = [] }: Opcoes = {}) {
   const chamadas = {
+    eventosConsultados: [] as string[],
     decoracoes: [] as { item: string; decoracao: string; corpo: { status: string } }[],
     consultas: [] as URL[],
     transicoes: [] as { id: string; corpo: { to: string; from: string } }[],
@@ -54,6 +57,10 @@ function apiDaConfeitaria({ bolos = [aguardandoRecheio, camadaNoForno], transica
   server.use(
     http.get(`${API}/decorate_queue`, responder),
     http.get(`${API}/decoration_queue`, responder),
+    http.get(`${API}/order_items/:id/events`, ({ params }) => {
+      chamadas.eventosConsultados.push(String(params.id));
+      return HttpResponse.json({ data: eventos });
+    }),
     http.patch(`${API}/order_items/:id/decorations/:decorationId`, async ({ params, request }) => {
       const corpo = (await request.json()) as { status: string };
       chamadas.decoracoes.push({ item: String(params.id), decoracao: String(params.decorationId), corpo });
@@ -102,6 +109,94 @@ describe("Lista do Confeiteiro", () => {
     expect(within(modal).getByText(/Redondo 20 cm · Pão de ló · 2 camadas/)).toBeInTheDocument();
     expect(within(modal).getByText("Recheios: Brigadeiro")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Bolo de aniversário" })).toBeInTheDocument();
+  });
+
+  it("o modal mostra a linha do tempo do bolo com o nome de quem fez cada etapa", async () => {
+    logarComo(CONFEITEIRO);
+    const chamadas = apiDaConfeitaria({
+      bolos: [decorando],
+      eventos: [
+        {
+          id: 1,
+          kind: "bake_started",
+          user: { id: 3, name: "Carlos Souza" },
+          from_status: null,
+          to_status: null,
+          data: { item_id: 44, title: "Bolo vintage", item_position: 1, tier_level: 2, layer_index: 1 },
+          created_at: "2026-12-10T07:10:00-03:00",
+        },
+        {
+          id: 2,
+          kind: "item_status_changed",
+          user: { id: 4, name: "Paula Reis" },
+          from_status: "waiting_fillment",
+          to_status: "filled",
+          data: { item_id: 44, item_position: 1, title: "Bolo vintage" },
+          created_at: "2026-12-10T09:00:00-03:00",
+        },
+        {
+          id: 3,
+          kind: "decoration_status_changed",
+          user: { id: 7, name: "Marina Costa" },
+          from_status: "pending",
+          to_status: "done",
+          data: {
+            item_id: 44,
+            item_position: 1,
+            title: "Bolo vintage",
+            decoration_kind: "pearls",
+            decoration_description: "Pérolas brancas",
+          },
+          created_at: "2026-12-10T10:32:00-03:00",
+        },
+        {
+          id: 4,
+          kind: "item_status_changed",
+          user: { id: 7, name: "Marina Costa" },
+          from_status: "iced",
+          to_status: "decorated",
+          data: { item_id: 44, item_position: 1, title: "Bolo vintage", automatic: true },
+          created_at: "2026-12-10T10:32:00-03:00",
+        },
+      ],
+    });
+    renderLista("confeiteiro");
+
+    // A lista não busca a linha do tempo: só o modal.
+    await screen.findByRole("heading", { name: "Bolo vintage" });
+    expect(chamadas.eventosConsultados).toEqual([]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Ver detalhes (PED-0014, bolo 1)" }));
+    const modal = await screen.findByRole("dialog");
+
+    expect(await within(modal).findByText(/Bolo 1 · Bolo vintage: andar 2, camada 1 entrou no forno/)).toBeInTheDocument();
+    expect(within(modal).getByText(/Carlos Souza/)).toBeInTheDocument();
+    expect(within(modal).getByText(/Paula Reis/)).toBeInTheDocument();
+    expect(within(modal).getByText(/Decoração \(Pérolas: Pérolas brancas\) concluída/)).toBeInTheDocument();
+    expect(within(modal).getByText(/mudou de etapa \(automático\)/)).toBeInTheDocument();
+    expect(within(modal).getAllByText(/Marina Costa/)).toHaveLength(2);
+    expect(chamadas.eventosConsultados).toEqual(["44"]);
+  });
+
+  it("sem movimentações ainda, o modal explica quando a linha do tempo começa", async () => {
+    logarComo(CONFEITEIRO);
+    apiDaConfeitaria({ bolos: [aguardandoRecheio] });
+    renderLista("confeiteiro");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Ver detalhes (PED-0012, bolo 1)" }));
+
+    expect(await screen.findByText(/começa quando a primeira camada entra no forno/)).toBeInTheDocument();
+  });
+
+  it("o modal diz quem concluiu cada decoração", async () => {
+    logarComo(CONFEITEIRO);
+    apiDaConfeitaria({ bolos: [glacado] });
+    renderLista("confeiteiro");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Ver detalhes (PED-0014, bolo 1)" }));
+
+    const modal = await screen.findByRole("dialog");
+    expect(within(modal).getAllByText(/por Marina Costa/).length).toBe(2);
   });
 
   it("a foto do bolo abre o modal com a imagem grande", async () => {
@@ -155,16 +250,16 @@ describe("Lista do Confeiteiro", () => {
     });
   });
 
-  it("começa só com as etapas em andamento e mostra os confeitados ao marcar a etapa", async () => {
+  it("começa só com as etapas em andamento e mostra os finalizados ao marcar a etapa", async () => {
     logarComo(CONFEITEIRO);
     apiDaConfeitaria({ bolos: [aguardandoRecheio, decorado] });
     renderLista("confeiteiro");
 
     expect(await screen.findByRole("heading", { name: "Bolo de aniversário" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Drip cake" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Confeitado (1)" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Finalizado (1)" })).toHaveAttribute("aria-pressed", "false");
 
-    await userEvent.click(screen.getByRole("button", { name: "Confeitado (1)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Finalizado (1)" }));
 
     expect(screen.getByRole("heading", { name: "Drip cake" })).toBeInTheDocument();
   });
@@ -217,7 +312,7 @@ describe("Lista do Confeiteiro", () => {
     );
   });
 
-  it("o bolo glaçado mostra o progresso das decorações e não tem botão (o confeitado é automático)", async () => {
+  it("o bolo glaçado mostra o progresso das decorações e não tem botão (o finalizado é automático)", async () => {
     logarComo(CONFEITEIRO);
     apiDaConfeitaria({ bolos: [glacado] });
     renderLista("confeiteiro");
@@ -335,7 +430,7 @@ describe("Decoração", () => {
     await screen.findByRole("heading", { name: "Naked cake" });
     expect(screen.getByRole("button", { name: "Recheado (1)" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Glaçado (1)" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Confeitado (0)" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Finalizado (0)" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("o período personalizado manda as duas datas", async () => {

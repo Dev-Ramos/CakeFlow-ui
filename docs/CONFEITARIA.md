@@ -68,8 +68,14 @@ As duas telas usam o mesmo componente `ListaDeProducao` (período, etapas, resum
 
 Contrato: `docs/API-decoracao.md` do repositório da API (substitui, no F4, o status do bolo, a lista de decoração e a transição).
 
-- **Status do bolo:** `waiting_fillment → filled → decorating (Sendo glaçado) → iced (Glaçado) → decorated (Confeitado)`. Não existe mais `waiting_decoration`. `decorated` é **automático** (glacê pronto e todas as decorações `done`); o front nunca o envia.
+- **Status do bolo:** `waiting_fillment → filled → decorating (Sendo glaçado) → iced (Glaçado) → decorated (Finalizado)`. Não existe mais `waiting_decoration`. `decorated` é **automático** (glacê pronto e todas as decorações `done`); o front nunca o envia.
 - **Lista do confeiteiro:** botão único pelo `next_status`: "Marcar como recheado", "Iniciar glacê", "Glacê pronto"; permissão `items.update_status` para os três. Em `iced` não há botão e o cartão mostra o selo **Decorações 2/3** (feitas/total, vindas de `decorations`) até a designer terminar.
 - **Decoração (S-19):** `CartaoDeDecoracao`, um por bolo, só com as decorações **pendentes** (a API não devolve as concluídas aqui). Cada uma tem "Concluir" (`PATCH /order_items/:id/decorations/:id`, `status=done`, `items.update_decoration_status`). A que depende do bolo vem com `available: false` e fica desligada com "Aguardando glacê". Erros: `cake_not_iced`, `cake_decorated`, `order_canceled` e `order_cancelation_in_progress` viram aviso e recarregam a lista.
 - **Reabrir** (`status=pending`) está pronto na API (`setDecorationStatus`) mas **sem botão**: a fila só traz pendentes. Fica como pendência (ver `SPEC-DECISOES.md`).
 - Etapas iniciais das duas listas (padrão da API): aguardando recheio, recheado, sendo glaçado, glaçado.
+
+### Linha do tempo do bolo (só no modal de detalhes)
+
+- O modal "Ver detalhes" (Lista do Confeiteiro e Decoração) busca `GET /order_items/:id/events` **só ao abrir** (`useItemEvents`); a lista não faz essa chamada. Mostra do primeiro forno até o bolo finalizado (camadas, etapas, decorações e o `decorated` automático), cada evento com data, hora e o nome de quem fez. Sem eventos: "A linha do tempo começa quando a primeira camada entra no forno".
+- Permissão da API: `decorate_list.index`, `decoration_list.index` ou `orders.read`. A decoração concluída também mostra "por {done_by.name}" no modal (a `/decoration_queue` só traz pendentes).
+- Contrato: `SPEC-ajuste-timeline-API.md` (decisões em aberto: o `user` do `decorated` automático é quem concluiu a última etapa).
