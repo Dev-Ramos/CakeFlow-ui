@@ -2,12 +2,32 @@ import { z } from "zod";
 import { idObrigatorio, idDeSelect } from "@/domains/catalog/shared/schemas/campos";
 import { apenasDigitos } from "@/ui/lib/formatadores";
 
+/**
+ * Tipos de decoração. `dependeDoBolo`: só se faz com o glacê pronto (o padrão da API; placa, 3D e pasta
+ * americana são independentes).
+ */
 export const TIPOS_DE_DECORACAO = [
-  { value: "plaque", label: "Placa" },
-  { value: "topper_3d", label: "Topo 3D" },
-  { value: "titura", label: "Titura" },
-  { value: "other", label: "Outro" },
+  { value: "plaque", label: "Placa", dependeDoBolo: false },
+  { value: "topper_3d", label: "Topo 3D", dependeDoBolo: false },
+  { value: "fondant", label: "Pasta americana", dependeDoBolo: false },
+  { value: "painting", label: "Pintura", dependeDoBolo: true },
+  { value: "glitter", label: "Glitter", dependeDoBolo: true },
+  { value: "pearls", label: "Pérolas", dependeDoBolo: true },
+  { value: "other", label: "Outro", dependeDoBolo: true },
 ] as const;
+
+export const MAX_DECORACOES = 20;
+
+const KINDS = ["plaque", "topper_3d", "fondant", "painting", "glitter", "pearls", "other"] as const;
+
+const decoracaoSchema = z.object({
+  /** Id da decoração já salva; ausente = nova. Não se chama `id` por causa do `useFieldArray`. */
+  decorationId: z.number().optional(),
+  kind: z.enum(KINDS),
+  description: z.string().trim().min(1, "Descreva a decoração."),
+  /** Só exibição: decoração concluída não muda nem sai. */
+  status: z.enum(["pending", "done"]),
+});
 
 export const MAX_ANDARES = 3;
 export const MAX_CAMADAS = 3;
@@ -52,7 +72,7 @@ const itemSchema = z
     colors: z.string(),
     dedicationText: z.string(),
     hasDecoration: z.boolean(),
-    decorationKinds: z.array(z.enum(["plaque", "topper_3d", "titura", "other"])),
+    decorations: z.array(decoracaoSchema).max(MAX_DECORACOES, `No máximo ${MAX_DECORACOES} decorações por bolo.`),
     decorationDetails: z.string(),
     hasReinforcement: z.boolean(),
     allergiesNotes: z.string(),
@@ -66,11 +86,11 @@ const itemSchema = z
     tiers: z.array(andarSchema).min(1, "O bolo precisa de ao menos um andar.").max(MAX_ANDARES),
   })
   .superRefine((item, ctx) => {
-    if (item.hasDecoration && item.decorationKinds.length === 0) {
+    if (item.hasDecoration && item.decorations.length === 0) {
       ctx.addIssue({
         code: "custom",
-        path: ["decorationKinds"],
-        message: "Escolha ao menos um tipo de decoração.",
+        path: ["decorations"],
+        message: "Adicione ao menos uma decoração.",
       });
     }
   });

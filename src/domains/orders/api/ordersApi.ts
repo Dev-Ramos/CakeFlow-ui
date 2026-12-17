@@ -103,7 +103,15 @@ function paraPedido(p: OrderPayload): Order {
       dedicationText: i.dedication_text ?? "",
       referenceImageUrl: i.reference_image_url,
       hasDecoration: i.has_decoration,
-      decorationKinds: i.decoration_kinds ?? [],
+      decorations: (i.decorations ?? []).map((d) => ({
+        id: d.id,
+        kind: d.kind,
+        description: d.description,
+        dependsOnCake: d.depends_on_cake,
+        status: d.status,
+        doneAt: d.done_at,
+        doneByName: d.done_by?.name ?? null,
+      })),
       decorationDetails: i.decoration_details ?? "",
       decorationImageUrls: i.decoration_image_urls ?? [],
       hasReinforcement: i.has_reinforcement,
@@ -138,6 +146,20 @@ function paraPedido(p: OrderPayload): Order {
   };
 }
 
+/** Evento da linha do tempo (do pedido ou do bolo): quem fez, o quê e quando. */
+export function paraEvento(e: OrderEventPayload): OrderEvent {
+  return {
+    id: e.id,
+    kind: e.kind,
+    userName: e.user?.name ?? null,
+    fromStatus: e.from_status,
+    toStatus: e.to_status,
+    note: e.note ?? "",
+    data: e.data ?? {},
+    createdAt: e.created_at,
+  };
+}
+
 function paraItemDoCorpo(i: OrderItemInput) {
   return {
     id: i.id,
@@ -147,8 +169,8 @@ function paraItemDoCorpo(i: OrderItemInput) {
     dedication_text: i.dedicationText,
     reference_image_signed_id: i.referenceImageSignedId,
     remove_reference_image: i.removeReferenceImage || undefined,
-    has_decoration: i.hasDecoration,
-    decoration_kinds: i.hasDecoration ? i.decorationKinds : [],
+    // `has_decoration` é derivado das decorações e não é mais aceito no corpo.
+    decorations: i.decorations?.map((d) => ({ id: d.id, kind: d.kind, description: d.description })),
     decoration_details: i.decorationDetails,
     // Sem chave = mantém as imagens que já estão no bolo.
     decoration_image_signed_ids:
@@ -203,8 +225,8 @@ export const ordersApi = {
   list: async (params: OrderListParams = {}): Promise<Paginated<OrderListItem>> => {
     const { data } = await api.get<Paginated<OrderListItemPayload>>(CAMINHO, {
       params: paraParametros(params),
-      // `status[]=a&status[]=b`, como o Rails espera.
-      paramsSerializer: { indexes: null },
+      // `status[]=a&status[]=b`, como o Rails espera (`indexes: null` tiraria os colchetes).
+      paramsSerializer: { indexes: false },
     });
     return mapPaginated(data, paraItemDaLista);
   },
@@ -244,16 +266,13 @@ export const ordersApi = {
 
   events: async (id: number): Promise<OrderEvent[]> => {
     const { data } = await api.get<{ data: OrderEventPayload[] }>(`${CAMINHO}/${id}/events`);
-    return data.data.map((e) => ({
-      id: e.id,
-      kind: e.kind,
-      userName: e.user?.name ?? null,
-      fromStatus: e.from_status,
-      toStatus: e.to_status,
-      note: e.note ?? "",
-      data: e.data ?? {},
-      createdAt: e.created_at,
-    }));
+    return data.data.map(paraEvento);
+  },
+
+  /** Registra a entrega ou a retirada: o pedido vira `completed` (`orders.handover`). */
+  handover: async (id: number): Promise<Order> => {
+    const { data } = await api.post<OrderPayload>(`${CAMINHO}/${id}/handover`);
+    return paraPedido(data);
   },
 
   /** Atendente: pede o cancelamento (o admin decide). */

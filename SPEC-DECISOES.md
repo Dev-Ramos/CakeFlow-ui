@@ -152,6 +152,18 @@ Detalhes em `docs/FORNO.md`. Contrato: `docs/API-forno.md` da API.
 - **Fronteira:** o forno usa `orders/lib` (rótulos de status e datas), `orders/hooks` (`ORDERS_KEY`, para recarregar pedidos depois de uma transição) e os hooks de options do catálogo (forma e massa dos extras).
 - **Fora do contrato (não implementado):** temperatura, câmaras, bancada, cliente e título do bolo na fila, gramas, total de camadas do andar, timer, "Resfriando", imprimir ficha, e a tela de Administração "Histórico do Forno" (métricas, filtros, paginação, exportação).
 
+## Confeitaria, decoração e entrega (`domains/pastry`)
+
+Detalhes em `docs/CONFEITARIA.md`. Contrato: `docs/API-confeitaria.md` da API.
+
+- **Rotas e menu:** `/lista-do-confeiteiro` (`decorate_list.index`) e `/decoracao` (`decoration_list.index`); os dois itens da sidebar passaram a exigir a mesma permissão. As duas telas são o mesmo componente (`ListaDeProducao`) com variantes.
+- **Etapas filtradas no front:** a tela pede todos os status à API e filtra os chips localmente, para mostrar a contagem de cada um (a lista não é paginada). Os chips que começam marcados repetem o padrão da API.
+- **Permissões:** mover o bolo (recheado, iniciar glacê, glacê pronto) é `items.update_status`; concluir decoração é `items.update_decoration_status`. `decorated` é automático na API (ver `docs/CONFEITARIA.md`, "Ajuste de decoração").
+- **Recheado:** o botão fica desligado enquanto há camada fora do forno, para não bater em `layers_not_baked`.
+- **Entrega e retirada** ficam no detalhe do pedido (`orders.handover`), não nos cartões: o contrato registra a entrega por pedido, e um pedido só entra em `waiting_*` quando todos os bolos estão decorados.
+- **Vários valores em `status[]`:** o Axios com `indexes: null` manda `status=a&status=b` e o Rails lê só o último. Usar `indexes: false` (`status[]=a&status[]=b`); a lista de pedidos foi corrigida junto.
+- **Fora do contrato (não implementado):** botão "Dúvida" (F5), telefone do cliente, paleta com códigos de cor, tempo de bancada, "Pausar" e "Retocar" (não há volta de status), busca da barra superior.
+
 ## Pendências
 
 - Backend: expor o header `Authorization` via `Access-Control-Expose-Headers` (sem isso o navegador não deixa o front ler o token). Não há refresh token: ao expirar, o usuário entra de novo.
@@ -162,5 +174,7 @@ Detalhes em `docs/FORNO.md`. Contrato: `docs/API-forno.md` da API.
 - `Tabs` foi criado em `ui/components/Tabs.tsx` para as abas de Componentes (não há versão no design do Stitch; conferir com a designer).
 - Preços e acréscimos: falta botão de remover preço (`DELETE`, só item inativo) e busca/filtros nas listas de preço.
 - Forno: alinhar com a API como tirar do forno uma camada de pedido em cancelamento, já que a fila não mostra esses pedidos e a camada some; criar a tela "Histórico do Forno" quando a API listar mais de um dia.
-- Pedidos: fases seguintes do contrato (entrega, dúvidas, bolos disponíveis, reaproveitamento) e remoção de imagens de decoração já salvas (contrato não prevê).
+- Pedidos: fases seguintes do contrato (dúvidas, bolos disponíveis, reaproveitamento) e remoção de imagens de decoração já salvas (contrato não prevê).
+- Decoração: falta o botão **Reabrir** (`PATCH ... status=pending`): a `decoration_queue` só lista pendentes. Pedir à API as concluídas (ex.: filtro) ou reabrir pelo detalhe do pedido. O front já tem `pastryApi.setDecorationStatus`.
+- Pedido: o PATCH omite `decorations` quando a lista não mudou, para não esbarrar em `field_locked` depois do glacê; confirmar com a API que reenviar itens iguais também seria aceito.
 - Nome definitivo do domínio de exemplo (`user_management` → pasta `user-management`).

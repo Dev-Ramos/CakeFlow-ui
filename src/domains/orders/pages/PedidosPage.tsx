@@ -15,6 +15,7 @@ import { buttonVariants } from "@/ui/design-system/variants";
 import { cn } from "@/ui/lib/cn";
 import { formatarReais } from "@/ui/lib/dinheiro";
 import { useDebounce } from "@/ui/lib/useDebounce";
+import { AcoesDoPedido } from "../components/AcoesDoPedido";
 import { useOrders } from "../hooks/useOrders";
 import { formatarDataHora, formatarTelefone } from "../lib/datas";
 import { STATUS_DO_PEDIDO, statusInfo } from "../lib/status";
@@ -124,6 +125,12 @@ export function PedidosPage() {
           },
         ]
       : []),
+    {
+      key: "actions",
+      header: "Ações",
+      alinhamento: "direita",
+      render: (pedido) => <AcoesDoPedido pedido={pedido} />,
+    },
   ];
 
   return (

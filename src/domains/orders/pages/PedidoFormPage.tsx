@@ -85,7 +85,7 @@ function PedidoForm({ pedido }: { pedido?: Order }) {
   async function salvar(dados: OrderFormData) {
     setFornoEncerrado(undefined);
     try {
-      const input = await paraInput(dados);
+      const input = await paraInput(dados, pedido);
       const salvo = editando
         ? await editar.mutateAsync({ id: pedido.id, input, lockVersion: pedido.lockVersion })
         : await criar.mutateAsync(input);

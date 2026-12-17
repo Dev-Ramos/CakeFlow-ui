@@ -5,7 +5,7 @@ import {
   type OrderItemFormData,
   type TierFormData,
 } from "../schemas/orderSchema";
-import type { Order, OrderInput, OrderItemInput, PricePreviewInput } from "../types/order";
+import type { DecorationInput, Order, OrderInput, OrderItem, OrderItemInput, PricePreviewInput } from "../types/order";
 import { deDatetimeLocal, paraDatetimeLocal } from "./datas";
 
 export const ANDAR_NOVO: TierFormData = {
@@ -22,7 +22,7 @@ export const BOLO_NOVO: OrderItemFormData = {
   colors: "",
   dedicationText: "",
   hasDecoration: false,
-  decorationKinds: [],
+  decorations: [],
   decorationDetails: "",
   hasReinforcement: false,
   allergiesNotes: "",
@@ -76,7 +76,12 @@ export function valoresIniciais(pedido?: Order): OrderFormData {
       colors: bolo.colors,
       dedicationText: bolo.dedicationText,
       hasDecoration: bolo.hasDecoration,
-      decorationKinds: bolo.decorationKinds,
+      decorations: bolo.decorations.map((d) => ({
+        decorationId: d.id,
+        kind: d.kind,
+        description: d.description,
+        status: d.status,
+      })),
       decorationDetails: bolo.decorationDetails,
       hasReinforcement: bolo.hasReinforcement,
       allergiesNotes: bolo.allergiesNotes,
@@ -98,12 +103,32 @@ export function valoresIniciais(pedido?: Order): OrderFormData {
 }
 
 /**
+ * A lista de decorações que vai no corpo. Sem "Com decoração" a lista é vazia (remove as que ainda
+ * podem sair). Se nada mudou em relação ao bolo salvo, omite: a API só trava (`field_locked`) quem
+ * edita ou remove depois do glacê, e assim o resto do pedido ainda pode ser salvo.
+ */
+function decoracoesParaEnviar(bolo: OrderItemFormData, original?: OrderItem): DecorationInput[] | undefined {
+  const lista: DecorationInput[] = bolo.hasDecoration
+    ? bolo.decorations.map((d) => ({ id: d.decorationId, kind: d.kind, description: d.description.trim() }))
+    : [];
+  if (!original) return lista.length > 0 ? lista : undefined;
+  const igual =
+    lista.length === original.decorations.length &&
+    lista.every((d, i) => {
+      const salva = original.decorations[i];
+      return d.id === salva.id && d.kind === salva.kind && d.description === salva.description;
+    });
+  return igual ? undefined : lista;
+}
+
+/**
  * Formulário → corpo da API. As imagens novas são enviadas aqui (`POST /uploads`) e o pedido
  * leva só o `signed_id`; se um envio falhar, nada do pedido é gravado.
  */
-export async function paraInput(dados: OrderFormData): Promise<OrderInput> {
+export async function paraInput(dados: OrderFormData, salvo?: Order): Promise<OrderInput> {
   const items: OrderItemInput[] = [];
   for (const bolo of dados.items) {
+    const original = salvo?.items.find((i) => i.id === bolo.itemId);
     const referencia = bolo.referenceImageFile ? await enviarImagem(bolo.referenceImageFile) : null;
     const decoracao = await Promise.all(bolo.decorationFiles.map(enviarImagem));
     items.push({
@@ -114,8 +139,7 @@ export async function paraInput(dados: OrderFormData): Promise<OrderInput> {
       dedicationText: bolo.dedicationText,
       referenceImageSignedId: referencia?.signedId,
       removeReferenceImage: !referencia && bolo.removeReferenceImage,
-      hasDecoration: bolo.hasDecoration,
-      decorationKinds: bolo.decorationKinds,
+      decorations: decoracoesParaEnviar(bolo, original),
       decorationDetails: bolo.decorationDetails,
       decorationImageSignedIds: decoracao.map((imagem) => imagem.signedId),
       hasReinforcement: bolo.hasReinforcement,

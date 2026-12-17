@@ -130,12 +130,53 @@ describe("PedidoFormPage — novo pedido", () => {
     expect(order.items[0]).toMatchObject({
       cake_type_id: null,
       title: "Bolo do Pedro",
-      has_decoration: false,
       has_reinforcement: false,
       tiers: [{ pan_spec_id: 1, batter_type_id: 2, layers_count: 1, filling_ids: [4] }],
     });
+    // `has_decoration` é derivado pela API: não vai mais no corpo, e sem decorações não manda a lista.
+    expect(order.items[0]).not.toHaveProperty("has_decoration");
+    expect(order.items[0]).not.toHaveProperty("decoration_kinds");
+    expect(order.items[0].decorations).toBeUndefined();
     // Sem arquivo escolhido, nada passa por /uploads e nenhuma chave de imagem vai no corpo.
     expect(order.items[0]).not.toHaveProperty("reference_image_signed_id", expect.any(String));
+  });
+
+  it("monta a lista de decorações (tipo + descrição) e envia decorations aninhado", async () => {
+    logarComo(PERMISSOES);
+    const chamadas = apiDePedidos();
+    renderRotas("/pedidos/novo");
+
+    await userEvent.selectOptions(await screen.findByLabelText("Tipo"), "pickup");
+    await userEvent.type(screen.getByLabelText(/^Nome/), "Ana");
+    await userEvent.type(screen.getByLabelText(/^Telefone/), "11988881111");
+    fireEvent.change(screen.getByLabelText(/^Data de produção/), { target: { value: "2099-11-14" } });
+    fireEvent.change(screen.getByLabelText(/^Retirada/), { target: { value: "2099-11-14T15:30" } });
+    await userEvent.type(screen.getByLabelText(/^Título/), "Bolo");
+    await escolher(/^Forma do andar 1/, "Redondo 20 cm");
+    await escolher(/^Massa do andar 1/, "Pão de ló");
+    await userEvent.click(screen.getByRole("combobox", { name: /^Recheios do andar 1/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "Ninho com morango" }));
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Com decoração" }));
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar decoração" }));
+    // Sem descrição o pedido não sai.
+    await userEvent.click(screen.getByRole("button", { name: "Criar pedido" }));
+    expect(await screen.findByText("Descreva a decoração.")).toBeInTheDocument();
+    expect(chamadas.criado).toBeUndefined();
+
+    await userEvent.selectOptions(screen.getByLabelText(/^Tipo da decoração 1/), "painting");
+    expect(screen.getByText("Depende do bolo")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/^Descrição da decoração 1/), "Flores azuis");
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar decoração" }));
+    await userEvent.type(screen.getByLabelText(/^Descrição da decoração 2/), "Parabéns, Ana");
+    await userEvent.click(screen.getByRole("button", { name: "Remover decoração 1 do bolo 1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Criar pedido" }));
+
+    expect(await screen.findByText("detalhe do pedido")).toBeInTheDocument();
+    const item = chamadas.criado!.order.items[0];
+    expect(item.decorations).toEqual([{ kind: "plaque", description: "Parabéns, Ana" }]);
+    expect(item).not.toHaveProperty("has_decoration");
   });
 
   it("exige cliente, telefone com DDD, entrega, endereço e um recheio por andar", async () => {
@@ -293,6 +334,75 @@ describe("PedidoFormPage — editar", () => {
       title: "Bolo Frozen da Maria",
       cake_type_id: 5,
       tiers: [{ pan_spec_id: 1, batter_type_id: 2, layers_count: 2, filling_ids: [4] }],
+    });
+  });
+
+  describe("decorações do bolo salvo", () => {
+    const decoracao = (id: number, kind: string, status: "pending" | "done") => ({
+      id,
+      position: id,
+      kind,
+      description: `Decoração ${id}`,
+      depends_on_cake: kind === "painting",
+      status,
+      done_at: status === "done" ? "2026-11-14T10:00:00-03:00" : null,
+    });
+
+    function pedidoComDecoracoes(statusDoBolo: string, decoracoes: ReturnType<typeof decoracao>[]) {
+      server.use(
+        http.get(`${API}/orders/12`, () =>
+          HttpResponse.json({
+            ...pedido,
+            items: [{ ...pedido.items[0], status: statusDoBolo, has_decoration: true, decorations: decoracoes }],
+          }),
+        ),
+      );
+    }
+
+    it("carrega as decorações; sem mudar nada, a lista não vai no PATCH (não esbarra no field_locked)", async () => {
+      logarComo(PERMISSOES);
+      const chamadas = apiDePedidos();
+      pedidoComDecoracoes("decorating", [decoracao(1, "plaque", "pending")]);
+      renderRotas("/pedidos/12/editar");
+
+      expect(await screen.findByLabelText(/^Descrição da decoração 1/)).toHaveValue("Decoração 1");
+      await userEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+      expect(await screen.findByText("detalhe do pedido")).toBeInTheDocument();
+      expect(chamadas.editado!.order.items[0]).not.toHaveProperty("decorations");
+    });
+
+    it("antes do glacê edita e remove; depois do glacê as salvas travam, mas ainda dá para incluir", async () => {
+      logarComo(PERMISSOES);
+      apiDePedidos();
+      pedidoComDecoracoes("iced", [decoracao(1, "plaque", "pending")]);
+      renderRotas("/pedidos/12/editar");
+
+      expect(await screen.findByLabelText(/^Descrição da decoração 1/)).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Remover decoração 1 do bolo 1" })).toBeDisabled();
+      expect(screen.getByRole("checkbox", { name: "Com decoração" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Adicionar decoração" })).toBeEnabled();
+    });
+
+    it("decoração concluída nunca muda; bolo finalizado não aceita decoração nova", async () => {
+      logarComo(PERMISSOES);
+      apiDePedidos();
+      pedidoComDecoracoes("filled", [decoracao(1, "plaque", "done"), decoracao(2, "glitter", "pending")]);
+      renderRotas("/pedidos/12/editar");
+
+      expect(await screen.findByLabelText(/^Descrição da decoração 1/)).toBeDisabled();
+      expect(screen.getByText("Concluída")).toBeInTheDocument();
+      expect(screen.getByLabelText(/^Descrição da decoração 2/)).toBeEnabled();
+    });
+
+    it("finalizado: não inclui decoração nova", async () => {
+      logarComo(PERMISSOES);
+      apiDePedidos();
+      pedidoComDecoracoes("decorated", [decoracao(1, "plaque", "done")]);
+      renderRotas("/pedidos/12/editar");
+
+      await screen.findByLabelText(/^Descrição da decoração 1/);
+      expect(screen.getByRole("button", { name: "Adicionar decoração" })).toBeDisabled();
     });
   });
 
